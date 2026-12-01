@@ -205,6 +205,10 @@ function doGet(e) {
       const [id, nama, keahlian, proyek, mandor, status] = dataM[i].map((v) =>
         String(v || "").trim()
       );
+      // Kolom G/H/I: Upah_Harian, Tarif_Lembur, Tarif_Uang_Makan
+      const upahHarian = Number(dataM[i][6]) || 0;
+      const tarifLembur = Number(dataM[i][7]) || 0;
+      const tarifMakan = Number(dataM[i][8]) || 0;
 
       // Filter ketat: jika pelaksana, abaikan total seluruh pekerja proyek lain
       if (!auth.isAdmin && proyek !== auth.proyekFilter) continue;
@@ -222,6 +226,9 @@ function doGet(e) {
           keahlian,
           proyek_default: proyek,
           nama_mandor: mandor,
+          upah_harian: upahHarian,
+          tarif_lembur: tarifLembur,
+          tarif_uang_makan: tarifMakan,
           sudah_absen: !!infoAbsen,
           status_hadir: infoAbsen ? infoAbsen.status_hadir : 1,
           jam_lembur: infoAbsen ? infoAbsen.jam_lembur : 0,

@@ -112,10 +112,26 @@ async function kirimAbsensi() {
   const totalLembur = pekerjaDikirim.reduce((s, p) => s + (Number(p.jam_lembur) || 0), 0);
   const jumlahMakan = pekerjaDikirim.filter(p => p.uang_makan === 1).length;
 
+  // Rekap biaya: HOK = status_hadir, lembur dibayar per jam, makan per orang
+  let totalHok = 0, biayaUpah = 0, biayaLembur = 0, biayaMakan = 0, adaTarif = false;
+  pekerjaDikirim.forEach(p => {
+    const hok = Number(p.status_hadir) || 0;
+    totalHok += hok;
+    const upah = Number(p.upah_harian) || 0;
+    const tarifLembur = Number(p.tarif_lembur) || 0;
+    const tarifMakan = Number(p.tarif_uang_makan) || 0;
+    if (upah > 0 || tarifLembur > 0 || tarifMakan > 0) adaTarif = true;
+    biayaUpah += upah * hok;
+    biayaLembur += tarifLembur * (Number(p.jam_lembur) || 0);
+    biayaMakan += tarifMakan * (p.uang_makan === 1 ? 1 : 0);
+  });
+  const totalBiaya = biayaUpah + biayaLembur + biayaMakan;
+  const rupiah = n => "Rp " + Math.round(n).toLocaleString("id-ID");
+
   $('konfirmasiRingkasan').innerHTML = `
     <div class="konfirmasi-info">
-      <div class="konfirmasi-row"><span>Proyek</span><strong>${$('selectProyek').value}</strong></div>
-      <div class="konfirmasi-row"><span>Mandor</span><strong>${mandor}</strong></div>
+      <div class="konfirmasi-row"><span>Proyek</span><strong>${esc($('selectProyek').value)}</strong></div>
+      <div class="konfirmasi-row"><span>Mandor</span><strong>${esc(mandor)}</strong></div>
       <div class="konfirmasi-row"><span>Pekerja yang Dikirim</span><strong>${pekerjaDikirim.length} orang</strong></div>
       ${jumlahBaru > 0 ? `<div class="konfirmasi-row"><span>• Pekerja Baru (Belum Absen)</span><strong style="color:var(--primary);">${jumlahBaru} orang</strong></div>` : ''}
       ${jumlahKoreksi > 0 ? `<div class="konfirmasi-row"><span>• Koreksi/Perubahan Data</span><strong style="color:#d97706;">${jumlahKoreksi} orang</strong></div>` : ''}
@@ -126,6 +142,15 @@ async function kirimAbsensi() {
       <div class="konfirmasi-row"><span>Tidak Hadir</span><span class="badge-absen">${jumlahAbsen} orang</span></div>
       <div class="konfirmasi-row"><span>Total Lembur</span><span>${totalLembur > 0 ? totalLembur + ' jam' : '-'}</span></div>
       <div class="konfirmasi-row"><span>Dapat Uang Makan</span><span>${jumlahMakan > 0 ? jumlahMakan + ' orang' : '-'}</span></div>
+    </div>
+    <div class="konfirmasi-info">
+      <div class="konfirmasi-row"><span>Total HOK</span><strong>${totalHok % 1 === 0 ? totalHok : totalHok.toFixed(1)}</strong></div>
+      ${adaTarif ? `
+      <div class="konfirmasi-row"><span>Upah (HOK)</span><span>${rupiah(biayaUpah)}</span></div>
+      <div class="konfirmasi-row"><span>Lembur</span><span>${rupiah(biayaLembur)}</span></div>
+      <div class="konfirmasi-row"><span>Uang Makan</span><span>${rupiah(biayaMakan)}</span></div>
+      <div class="konfirmasi-row konfirmasi-total"><span>Total Biaya</span><strong>${rupiah(totalBiaya)}</strong></div>
+      ` : `<div class="konfirmasi-row"><span>Biaya</span><span style="color:var(--muted);">Upah belum diisi di Master_Pekerja</span></div>`}
     </div>
   `;
   $('modalKonfirmasi').showModal();
@@ -154,7 +179,9 @@ async function kirimAbsensiProses() {
     });
 
     if (res.status === "success") {
-      notif(res.message, true);
+      // Pesan sukses + ajakan verifikasi + tombol muat ulang dari server
+      const ringkas = res.message || "Absensi berhasil disimpan.";
+      notif(`${ringkas} Tekan "Muat Ulang dari Server" di bawah daftar pekerja untuk memastikan data sudah masuk.`, true);
       fotoBase64 = "";
       $('previewFoto').style.display = 'none';
       $('infoFoto').textContent = "";
@@ -176,6 +203,56 @@ async function kirimAbsensiProses() {
     notif(`Pengiriman gagal (${err.message || 'gangguan sinyal'}). Coba tekan Kirim kembali.`, false);
   } finally {
     perbaruiTombolKirim();
+  }
+}
+
+// Muat ulang data absensi dari server untuk memverifikasi hasil kirim
+async function muatUlangDariServer() {
+  const btn = $('btnMuatUlang');
+  btn.disabled = true;
+  btn.innerHTML = `<i class="bi bi-arrow-clockwise"></i> Memuat...`;
+
+  try {
+    const tgl = getSelectedTanggal();
+    const data = await getApi(`?pin=${encodeURIComponent(currentPin)}&tanggal=${tgl}`);
+    if (data.status !== "success") {
+      notif("Gagal memuat data dari server.", false);
+      return;
+    }
+
+    semuaPekerja = (data.daftar_pekerja || []).map(p => {
+      const sh = p.status_hadir !== undefined ? p.status_hadir : 1;
+      const jl = Number(p.jam_lembur || 0);
+      const um = Number(p.uang_makan || 0);
+      const ct = p.catatan || "";
+      const sudah = !!p.sudah_absen;
+      return {
+        ...p,
+        status_hadir: sh, jam_lembur: jl, uang_makan: um, catatan: ct, sudah_absen: sudah,
+        _orig_status: sudah ? sh : null,
+        _orig_lembur: sudah ? jl : null,
+        _orig_makan: sudah ? um : null,
+        _orig_catatan: sudah ? ct : null
+      };
+    });
+    operatorPerMandor = data.operator_per_mandor || {};
+
+    const curMandor = $('selectMandor').value;
+    onProyekChange(curMandor);
+
+    const sesudah = pekerjaTampil.filter(p => p.sudah_absen).length;
+    const jumlah = pekerjaTampil.length;
+    notif(
+      sesudah > 0
+        ? `Verifikasi OK: ${sesudah} dari ${jumlah} pekerja grup ini tercatat sudah absen di server.`
+        : `Server melaporkan belum ada pekerja grup ini yang tercatat absen hari ini.`,
+      sesudah > 0
+    );
+  } catch (err) {
+    notif(`Gagal memuat ulang: ${err.message || "gangguan sinyal"}.`, false);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = `<i class="bi bi-arrow-clockwise"></i> Muat Ulang dari Server`;
   }
 }
 
