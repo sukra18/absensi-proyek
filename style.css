@@ -32,6 +32,31 @@ html {
   -webkit-overflow-scrolling: touch;
 }
 
+/* Pita peringatan offline */
+.banner-offline {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  margin: -16px -16px 16px;
+  padding: 10px 16px;
+  background: #fef2f2;
+  border-bottom: 1px solid #fca5a5;
+  color: #b91c1c;
+  font-size: var(--fs-label);
+  font-weight: 700;
+  text-align: center;
+}
+
+@media (max-width: 360px) {
+  .banner-offline {
+    margin: -10px -10px 12px;
+  }
+}
+
 body {
   margin: 0;
   padding: 16px;

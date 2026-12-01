@@ -82,15 +82,76 @@ function esc(s) {
     .replace(/'/g, "&#39;");
 }
 
-// Helper Request API ke Google Apps Script
+// Helper Request API ke Google Apps Script — dengan timeout & retry
+const TIMEOUT_MS = 30000;
+
+async function fetchTimeout(url, opts = {}, timeoutMs = TIMEOUT_MS) {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...opts, signal: ctrl.signal });
+  } catch (err) {
+    if (err.name === "AbortError") {
+      throw new Error(`Server tidak merespons dalam ${timeoutMs / 1000} detik. Periksa sinyal lalu coba lagi.`);
+    }
+    throw err;
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+// GET aman diulang (idempoten). POST tidak diulang otomatis agar tidak dobel simpan.
+async function getApi(query, ulang = 1) {
+  let err;
+  for (let i = 0; i <= ulang; i++) {
+    try {
+      const res = await fetchTimeout(`${URL_GAS}${query}`);
+      if (!res.ok) throw new Error(`Server error ${res.status}`);
+      return await res.json();
+    } catch (e) {
+      err = e;
+      if (i < ulang) await new Promise(r => setTimeout(r, 1200));
+    }
+  }
+  throw err;
+}
+
 async function postApi(action, data = {}) {
-  const res = await fetch(URL_GAS, {
+  const res = await fetchTimeout(URL_GAS, {
     method: "POST",
     headers: { "Content-Type": "text/plain;charset=utf-8" },
     body: JSON.stringify({ pin: currentPin, action, ...data })
   });
   if (!res.ok) throw new Error(`Server error ${res.status}`);
   return await res.json();
+}
+
+// Indikator sinyal: tampilkan pita peringatan saat offline
+function pasangIndikatorSinyal() {
+  const banner = document.createElement("div");
+  banner.id = "bannerOffline";
+  banner.className = "banner-offline";
+  banner.innerHTML = `<i class="bi bi-wifi-off"></i> Tidak ada koneksi internet. Absensi belum bisa dikirim.`;
+  document.body.insertBefore(banner, document.body.firstChild);
+
+  const perbarui = () => {
+    banner.style.display = navigator.onLine ? "none" : "flex";
+  };
+  window.addEventListener("online", perbarui);
+  window.addEventListener("offline", perbarui);
+  perbarui();
+}
+
+// Peringatan jika ada perubahan belum terkirim saat menutup halaman
+function pasangPenjagaKeluar() {
+  window.addEventListener("beforeunload", e => {
+    if (typeof pekerjaTampil === "undefined" || !pekerjaTampil.length) return;
+    const ada = pekerjaTampil.some(p => typeof isWorkerChanged === "function" && isWorkerChanged(p));
+    if (!ada) return;
+    e.preventDefault();
+    e.returnValue = "Ada absensi yang belum dikirim. Yakin ingin keluar?";
+    return e.returnValue;
+  });
 }
 
 // 1. Verifikasi PIN & Muat Data Master
@@ -103,9 +164,7 @@ async function verifikasiPin() {
   btn.disabled = true; btn.textContent = "Memuat data...";
 
   try {
-    const res = await fetch(`${URL_GAS}?pin=${encodeURIComponent(pin)}`);
-    if (!res.ok) throw new Error(`Server error ${res.status}`);
-    const data = await res.json();
+    const data = await getApi(`?pin=${encodeURIComponent(pin)}`);
     if (data.status !== "success") return notif(data.message || "PIN salah.", false);
 
     currentPin = pin;
@@ -179,9 +238,7 @@ async function onTanggalChange() {
 
   try {
     const tgl = getSelectedTanggal();
-    const res = await fetch(`${URL_GAS}?pin=${encodeURIComponent(currentPin)}&tanggal=${tgl}`);
-    if (!res.ok) return;
-    const data = await res.json();
+    const data = await getApi(`?pin=${encodeURIComponent(currentPin)}&tanggal=${tgl}`);
     if (data.status !== "success") return;
 
     semuaPekerja = (data.daftar_pekerja || []).map(p => {
@@ -231,3 +288,7 @@ function logout() {
   }
 }
 
+
+// Inisialisasi: indikator sinyal & penjaga keluar
+pasangIndikatorSinyal();
+pasangPenjagaKeluar();
