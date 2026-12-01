@@ -484,19 +484,6 @@ button:disabled {
   cursor: not-allowed;
 }
 
-/* Baris total biaya di modal konfirmasi */
-.konfirmasi-total {
-  border-top: 1px solid #d1d5db;
-  margin-top: 6px;
-  padding-top: 8px;
-  font-size: var(--fs-label);
-}
-
-.konfirmasi-total strong {
-  color: var(--primary);
-  font-size: var(--fs-isi);
-}
-
 /* Shortcut per pekerja: lembur 7 jam + uang makan sekali tekan */
 .quick7-btn {
   width: 100%;

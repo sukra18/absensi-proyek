@@ -112,21 +112,6 @@ async function kirimAbsensi() {
   const totalLembur = pekerjaDikirim.reduce((s, p) => s + (Number(p.jam_lembur) || 0), 0);
   const jumlahMakan = pekerjaDikirim.filter(p => p.uang_makan === 1).length;
 
-  // Rekap biaya: lembur dibayar per jam, makan per orang
-  let biayaUpah = 0, biayaLembur = 0, biayaMakan = 0, adaTarif = false;
-  pekerjaDikirim.forEach(p => {
-    const hok = Number(p.status_hadir) || 0;
-    const upah = Number(p.upah_harian) || 0;
-    const tarifLembur = Number(p.tarif_lembur) || 0;
-    const tarifMakan = Number(p.tarif_uang_makan) || 0;
-    if (upah > 0 || tarifLembur > 0 || tarifMakan > 0) adaTarif = true;
-    biayaUpah += upah * hok;
-    biayaLembur += tarifLembur * (Number(p.jam_lembur) || 0);
-    biayaMakan += tarifMakan * (p.uang_makan === 1 ? 1 : 0);
-  });
-  const totalBiaya = biayaUpah + biayaLembur + biayaMakan;
-  const rupiah = n => "Rp " + Math.round(n).toLocaleString("id-ID");
-
   $('konfirmasiRingkasan').innerHTML = `
     <div class="konfirmasi-info">
       <div class="konfirmasi-row"><span>Proyek</span><strong>${esc($('selectProyek').value)}</strong></div>
@@ -141,14 +126,6 @@ async function kirimAbsensi() {
       <div class="konfirmasi-row"><span>Tidak Hadir</span><span class="badge-absen">${jumlahAbsen} orang</span></div>
       <div class="konfirmasi-row"><span>Total Lembur</span><span>${totalLembur > 0 ? totalLembur + ' jam' : '-'}</span></div>
       <div class="konfirmasi-row"><span>Dapat Uang Makan</span><span>${jumlahMakan > 0 ? jumlahMakan + ' orang' : '-'}</span></div>
-    </div>
-    <div class="konfirmasi-info">
-      ${adaTarif ? `
-      <div class="konfirmasi-row"><span>Upah</span><span>${rupiah(biayaUpah)}</span></div>
-      <div class="konfirmasi-row"><span>Lembur</span><span>${rupiah(biayaLembur)}</span></div>
-      <div class="konfirmasi-row"><span>Uang Makan</span><span>${rupiah(biayaMakan)}</span></div>
-      <div class="konfirmasi-row konfirmasi-total"><span>Total Biaya</span><strong>${rupiah(totalBiaya)}</strong></div>
-      ` : `<div class="konfirmasi-row"><span>Biaya</span><span style="color:var(--muted);">Upah belum diisi di Master_Pekerja</span></div>`}
     </div>
   `;
   $('modalKonfirmasi').showModal();
