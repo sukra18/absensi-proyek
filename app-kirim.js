@@ -64,7 +64,9 @@ function tutupKamera() {
 
 function jepretKamera() {
   const v = $('videoKamera');
-  if (!v || !v.videoWidth) return;
+  // readyState >= 2 (HAVE_CURRENT_DATA) → frame sudah benar-benar tergambar, bukan hitam
+  if (!v || !v.videoWidth) return notif("Kamera belum siap. Tunggu sebentar lalu coba lagi.", false);
+  if (v.readyState < 2) return notif("Kamera belum menampilkan gambar. Tunggu sebentar lalu coba lagi.", false);
   const c = document.createElement('canvas');
   c.width = v.videoWidth; c.height = v.videoHeight;
   c.getContext('2d').drawImage(v, 0, 0);
