@@ -164,7 +164,6 @@ function renderDaftarPekerja() {
       <!-- Shortcut: sekali tekan langsung lembur 7 jam + uang makan -->
       <button type="button" class="quick7-btn ${p.jam_lembur === 7 && p.uang_makan === 1 ? 'active-quick7' : ''}"
         onclick="toggleLembur7(${i}, this)" ${p.status_hadir === 0 ? 'disabled' : ''}>
-        <i class="bi bi-lightning-charge-fill"></i>
         ${p.jam_lembur === 7 && p.uang_makan === 1 ? 'Lembur 7 Jam + Makan (aktif)' : 'Lembur 7 Jam + Makan'}
       </button>
 
@@ -221,7 +220,7 @@ function toggleLembur7(i, btn) {
   if (btn) {
     const nyala = p.jam_lembur === 7 && p.uang_makan === 1;
     btn.className = `quick7-btn ${nyala ? 'active-quick7' : ''}`;
-    btn.innerHTML = `<i class="bi bi-lightning-charge-fill"></i> ${nyala ? 'Lembur 7 Jam + Makan (aktif)' : 'Lembur 7 Jam + Makan'}`;
+    btn.textContent = nyala ? 'Lembur 7 Jam + Makan (aktif)' : 'Lembur 7 Jam + Makan';
   }
 }
 
@@ -401,7 +400,7 @@ function sinkronQuick7(i, card) {
   const nyala = p.jam_lembur === 7 && p.uang_makan === 1;
   btn.disabled = p.status_hadir === 0;
   btn.className = `quick7-btn ${nyala ? 'active-quick7' : ''}`;
-  btn.innerHTML = `<i class="bi bi-lightning-charge-fill"></i> ${nyala ? 'Lembur 7 Jam + Makan (aktif)' : 'Lembur 7 Jam + Makan'}`;
+  btn.textContent = nyala ? 'Lembur 7 Jam + Makan (aktif)' : 'Lembur 7 Jam + Makan';
 }
 
 function toggleMakan(i, btn) {
