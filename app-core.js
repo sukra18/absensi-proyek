@@ -55,8 +55,7 @@ function resetFoto() {
   $('previewFoto').style.display = 'none';
   $('previewFoto').src = "";
   $('infoFoto').textContent = "";
-  const inputFoto = document.querySelector('input[type="file"]');
-  if (inputFoto) inputFoto.value = "";
+  document.querySelectorAll('input[type="file"]').forEach(i => i.value = "");
 }
 
 // Helper: escape HTML (termasuk kutip) untuk cegah XSS & atribut rusak di innerHTML
