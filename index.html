@@ -86,10 +86,10 @@
       <div id="cardFoto" class="card">
         <h2>Foto Kelompok Pekerja</h2>
         <p id="descFoto" style="margin:0 0 10px; font-size:14px; color:#374151;">Ambil foto bersama pekerja grup terpilih di lokasi
-          proyek.</p>
-        <input type="file" id="inputFoto" accept="image/*" capture="camera" class="hidden"
+          proyek, atau pilih dari galeri.</p>
+        <input type="file" id="inputFoto" accept="image/*" class="hidden"
           onchange="prosesFoto(event)">
-        <button type="button" class="btn-secondary" onclick="$('inputFoto').click()">Ambil Foto Kamera</button>
+        <button type="button" class="btn-secondary" onclick="$('inputFoto').click()">Ambil / Pilih Foto</button>
         <img id="previewFoto" alt="Preview Foto">
         <p id="infoFoto" style="font-size:13px; color:var(--success); font-weight:700; margin:8px 0 0;"></p>
       </div>
@@ -139,9 +139,9 @@
     </div>
   </dialog>
 
-  <script src="app-core.js?v=3.4"></script>
-  <script src="app-pekerja.js?v=3.4"></script>
-  <script src="app-kirim.js?v=3.4"></script>
+  <script src="app-core.js?v=3.5"></script>
+  <script src="app-pekerja.js?v=3.5"></script>
+  <script src="app-kirim.js?v=3.5"></script>
 </body>
 
 </html>

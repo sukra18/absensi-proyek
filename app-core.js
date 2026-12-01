@@ -131,8 +131,8 @@ async function verifikasiPin() {
     const descFoto = $('descFoto');
     if (descFoto) {
       descFoto.textContent = isAdmin
-        ? "Ambil foto bersama pekerja grup di lokasi proyek (Opsional untuk Admin)."
-        : "Ambil foto bersama pekerja grup terpilih di lokasi proyek.";
+        ? "Ambil atau pilih foto bersama pekerja grup di lokasi proyek (Opsional untuk Admin)."
+        : "Ambil atau pilih foto bersama pekerja grup terpilih di lokasi proyek.";
     }
 
     // Set date picker ke hari ini — hanya admin bisa ganti tanggal

@@ -1,14 +1,8 @@
 // app-kirim.js - Foto, GPS, kirim absensi, modal tambah
-// 4. Kompresi Foto Kamera & Proteksi Foto Realtime
+// 4. Kompresi Foto (kamera atau galeri)
 function prosesFoto(e) {
   const file = e.target.files[0];
   if (!file) return;
-
-  // Cek apakah foto terlalu lama (toleransi: file diambil/dimodifikasi dalam 12 jam terakhir)
-  const now = Date.now();
-  if (file.lastModified && (now - file.lastModified > 12 * 60 * 60 * 1000)) {
-    alert("Peringatan: Foto yang dipilih terdeteksi foto lama. Harap gunakan kamera langsung di lokasi proyek.");
-  }
 
   $('infoFoto').textContent = "Memproses foto...";
 
