@@ -175,7 +175,7 @@ async function kirimAbsensiProses() {
     console.error("Gagal kirim absensi:", err);
     notif(`Pengiriman gagal (${err.message || 'gangguan sinyal'}). Coba tekan Kirim kembali.`, false);
   } finally {
-    btn.disabled = false; btn.textContent = "Kirim Absensi Grup Ini";
+    perbaruiTombolKirim();
   }
 }
 

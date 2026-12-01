@@ -11,6 +11,12 @@
   --card: #ffffff;
   --text: #111827;
   --border: #9ca3af;
+  --muted: #6b7280;
+  /* Skala font: hanya 4 ukuran */
+  --fs-kecil: 12px;
+  --fs-label: 14px;
+  --fs-isi: 16px;
+  --fs-judul: 20px;
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --ease-smooth: cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -31,7 +37,7 @@ body {
   padding: 16px;
   background: var(--bg);
   color: var(--text);
-  font-size: 16px;
+  font-size: var(--fs-isi);
 }
 
 .container {
@@ -49,12 +55,12 @@ body {
 }
 
 h1 {
-  font-size: 20px;
+  font-size: var(--fs-judul);
   margin: 0 0 4px 0;
 }
 
 h2 {
-  font-size: 17px;
+  font-size: var(--fs-judul);
   margin: 0 0 10px 0;
 }
 
@@ -62,7 +68,7 @@ label {
   display: block;
   font-weight: 700;
   margin-bottom: 6px;
-  font-size: 14px;
+  font-size: var(--fs-label);
 }
 
 input,
@@ -70,11 +76,26 @@ select {
   width: 100%;
   min-height: 48px;
   padding: 10px 12px;
-  font-size: 16px;
+  font-size: var(--fs-isi);
   border: 2px solid var(--border);
   border-radius: 8px;
   background: #fff;
   margin-bottom: 12px;
+}
+
+input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+/* Indikator fokus untuk semua kontrol */
+input:focus-visible,
+select:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+a:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
 }
 
 input[readonly],
@@ -90,7 +111,7 @@ input:disabled {
 button {
   width: 100%;
   min-height: 50px;
-  font-size: 16px;
+  font-size: var(--fs-isi);
   font-weight: 700;
   border: none;
   border-radius: 10px;
@@ -128,16 +149,16 @@ button:disabled {
 
 .btn-small {
   width: auto;
-  min-height: 36px;
-  padding: 4px 12px;
-  font-size: 13px;
+  min-height: 44px;
+  padding: 6px 14px;
+  font-size: var(--fs-label);
 }
 
 .btn-logout {
   width: auto;
-  min-height: 32px;
-  padding: 4px 10px;
-  font-size: 12px;
+  min-height: 44px;
+  padding: 6px 14px;
+  font-size: var(--fs-kecil);
   font-weight: 700;
   background: #f3f4f6;
   color: var(--danger);
@@ -197,11 +218,11 @@ button:disabled {
 
 .worker-name {
   font-weight: 800;
-  font-size: 16px;
+  font-size: var(--fs-isi);
 }
 
 .worker-role {
-  font-size: 12px;
+  font-size: var(--fs-kecil);
   font-weight: 700;
   background: #e5e7eb;
   padding: 3px 8px;
@@ -209,7 +230,7 @@ button:disabled {
 }
 
 .badge-done {
-  font-size: 11px;
+  font-size: var(--fs-kecil);
   font-weight: 700;
   background: var(--success-bg);
   color: var(--success);
@@ -220,7 +241,7 @@ button:disabled {
 }
 
 .badge-pending {
-  font-size: 11px;
+  font-size: var(--fs-kecil);
   font-weight: 700;
   background: var(--warning-bg);
   color: var(--warning);
@@ -231,7 +252,7 @@ button:disabled {
 }
 
 .badge-modified {
-  font-size: 11px;
+  font-size: var(--fs-kecil);
   font-weight: 700;
   background: #fef3c7;
   color: #b45309;
@@ -255,7 +276,7 @@ button:disabled {
   color: #111827;
   border-radius: 8px;
   font-weight: 700;
-  font-size: 14px;
+  font-size: var(--fs-label);
   transition: all 0.2s var(--ease-spring);
 }
 
@@ -285,13 +306,13 @@ button:disabled {
 }
 
 .meal-btn {
-  min-height: 42px;
+  min-height: 44px;
   margin-bottom: 10px;
   border: 2px solid var(--border);
   background: #fff;
   color: #374151;
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--fs-kecil);
   font-weight: 700;
   transition: all 0.2s var(--ease-spring);
 }
@@ -331,7 +352,7 @@ button:disabled {
   border: none;
   background: none;
   color: #6b7280;
-  font-size: 18px;
+  font-size: var(--fs-judul);
   line-height: 1;
   cursor: pointer;
   display: flex;
@@ -351,7 +372,7 @@ button:disabled {
 .search-input {
   min-height: 42px;
   padding: 8px 40px 8px 12px;
-  font-size: 14px;
+  font-size: var(--fs-label);
   border-radius: 8px;
   margin-bottom: 0;
   border: 2px solid #cbd5e1;
@@ -361,18 +382,18 @@ button:disabled {
 /* Tombol x pembersih pencarian — absolute, kebal global button{width:100%} */
 .search-clear {
   position: absolute;
-  right: 6px;
+  right: 4px;
   top: 50%;
   transform: translateY(-50%);
-  width: 28px;
-  height: 28px;
+  width: 36px;
+  height: 36px;
   min-height: 0;
   padding: 0;
   border: none;
   border-radius: 50%;
   background: #e2e8f0;
   color: #475569;
-  font-size: 18px;
+  font-size: var(--fs-judul);
   line-height: 1;
   cursor: pointer;
   display: flex;
@@ -390,26 +411,72 @@ button:disabled {
   outline: none;
 }
 
-/* Kontainer Lembur & Tombol Cepat */
+/* Kontainer Lembur — bisa dibuka/tutup */
 .lembur-wrapper {
   background: #f8fafc;
   border: 1px solid #e2e8f0;
   border-radius: 8px;
-  padding: 8px;
+  padding: 0;
   margin-bottom: 4px;
+  overflow: hidden;
+}
+
+.lembur-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  min-height: 44px;
+  cursor: pointer;
+  font-size: var(--fs-label);
+  font-weight: 700;
+  color: #475569;
+  list-style: none;
+}
+
+.lembur-summary::-webkit-details-marker {
+  display: none;
+}
+
+.lembur-summary:hover {
+  background: #eef2f7;
+}
+
+.lembur-ringkas {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.lembur-chev {
+  flex: 0 0 auto;
+  font-size: var(--fs-label);
+  color: #64748b;
+  transition: transform 0.2s ease;
+}
+
+.lembur-wrapper[open] .lembur-chev {
+  transform: rotate(180deg);
+}
+
+.lembur-body {
+  padding: 0 12px 12px;
+  border-top: 1px solid #e2e8f0;
 }
 
 .lembur-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 6px;
+  margin: 10px 0 6px;
   flex-wrap: wrap;
   gap: 4px;
 }
 
 .lembur-label {
-  font-size: 12px;
+  font-size: var(--fs-kecil);
   font-weight: 700;
   color: #475569;
   margin: 0;
@@ -418,15 +485,15 @@ button:disabled {
 .lembur-quick-btns {
   display: flex;
   flex-wrap: wrap;
-  gap: 3px;
+  gap: 6px;
 }
 
 .btn-lembur {
   width: auto;
-  min-width: 28px;
-  min-height: 28px;
-  padding: 2px 5px;
-  font-size: 12px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 8px;
+  font-size: var(--fs-label);
   font-weight: 700;
   border-radius: 6px;
   border: 1px solid #cbd5e1;
@@ -466,7 +533,7 @@ button:disabled {
 .extra-inputs input {
   margin-bottom: 0;
   min-height: 38px;
-  font-size: 14px;
+  font-size: var(--fs-label);
 }
 
 #previewFoto {
@@ -500,14 +567,14 @@ button:disabled {
   top: 50%;
   right: 8px;
   transform: translateY(-50%);
-  width: 32px !important;
+  width: 40px !important;
   min-height: unset !important;
-  height: 32px !important;
+  height: 40px !important;
   padding: 0 !important;
   margin: 0 !important;
   background: none !important;
   border: none !important;
-  font-size: 22px !important;
+  font-size: var(--fs-isi) !important;
   line-height: 1 !important;
   color: inherit !important;
   opacity: 0.7;
@@ -595,7 +662,7 @@ dialog::backdrop {
   border-radius: 10px;
   padding: 12px 14px;
   margin-bottom: 10px;
-  font-size: 14px;
+  font-size: var(--fs-label);
   color: #374151;
 }
 
@@ -626,7 +693,7 @@ dialog::backdrop {
   align-items: center;
   gap: 6px;
   color: var(--primary);
-  font-size: 13.5px;
+  font-size: var(--fs-label);
   font-weight: 600;
   text-decoration: none;
   padding: 6px 10px;
@@ -647,7 +714,7 @@ dialog::backdrop {
   border: 1px solid #f59e0b;
   border-left: 3px solid #d97706;
   border-radius: 6px;
-  font-size: 12.5px;
+  font-size: var(--fs-kecil);
   color: #92400e;
   line-height: 1.4;
 }
@@ -665,8 +732,9 @@ dialog::backdrop {
   border: 1.5px solid #d97706;
   color: #92400e;
   font-weight: 700;
-  font-size: 13px;
-  padding: 6px 10px;
+  font-size: var(--fs-label);
+  padding: 8px 12px;
+  min-height: 44px;
   border-radius: 8px;
   cursor: pointer;
   display: inline-flex;
@@ -691,12 +759,13 @@ dialog::backdrop {
   border: 1.5px solid #ef4444;
   color: #dc2626;
   font-weight: 600;
-  font-size: 12.5px;
-  padding: 6px 14px;
+  font-size: var(--fs-label);
+  padding: 8px 16px;
   border-radius: 8px;
   cursor: pointer;
-  width: 200px;
-  min-height: 36px;
+  width: auto;
+  flex: 0 0 auto;
+  min-height: 44px;
   transition: all 0.2s ease;
 }
 
@@ -713,12 +782,12 @@ dialog::backdrop {
 /* Shortcut Navigasi Cepat */
 .btn-shortcut-kirim {
   width: 100%;
-  min-height: 40px;
+  min-height: 44px;
   margin-bottom: 12px;
   background: #f8fafc;
   border: 1.5px dashed #94a3b8;
   color: #334155;
-  font-size: 13px;
+  font-size: var(--fs-label);
   font-weight: 600;
   border-radius: 8px;
   cursor: pointer;
@@ -741,10 +810,11 @@ dialog::backdrop {
 .btn-scroll-top {
   background: none;
   border: none;
-  color: #64748b;
-  font-size: 12.5px;
+  color: #475569;
+  font-size: var(--fs-label);
   cursor: pointer;
-  padding: 6px 12px;
+  min-height: 44px;
+  padding: 10px 16px;
   text-decoration: underline;
   transition: color 0.15s ease;
 }
@@ -763,17 +833,15 @@ dialog::backdrop {
     padding: 12px;
   }
 
-  /* Tombol bulk: reset jangan makan 200px fix, biarkan menyusut */
+  /* Tombol bulk lebih rapat di layar sempit */
   .btn-bulk-reset {
-    width: auto;
-    flex: 0 0 auto;
-    padding: 6px 10px;
-    font-size: 12px;
+    padding: 8px 12px;
+    font-size: var(--fs-kecil);
   }
 
   .btn-bulk-lembur {
-    font-size: 12px;
-    padding: 6px 8px;
+    font-size: var(--fs-kecil);
+    padding: 8px 10px;
   }
 
   /* Tiga tombol status lebih rapat, tidak terpotong */
@@ -782,7 +850,7 @@ dialog::backdrop {
   }
 
   .status-btn {
-    font-size: 12.5px;
+    font-size: var(--fs-kecil);
     padding: 4px 2px;
   }
 

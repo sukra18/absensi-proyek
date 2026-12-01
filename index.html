@@ -9,7 +9,7 @@
   <meta http-equiv="Expires" content="0">
   <title>Absensi Harian Pekerja Lapangan</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-  <link rel="stylesheet" href="style.css?v=3.2">
+  <link rel="stylesheet" href="style.css?v=4.0">
 </head>
 
 <body>
@@ -33,7 +33,7 @@
       <!-- LINK PANDUAN -->
       <div style="margin-top: 14px; text-align: center;">
         <a href="https://drive.google.com/file/d/1ZGbQq3PYbQ-aTQYA8FVIm-YZZHHyCPJZ/view?usp=sharing" target="_blank" rel="noopener" class="panduan-link">
-          Petunjuk Teknis & SOP Absensi ↗
+          Petunjuk Teknis &amp; SOP Absensi <i class="bi bi-box-arrow-up-right"></i>
         </a>
       </div>
     </div>
@@ -72,7 +72,7 @@
         </div>
         <div class="search-wrapper">
           <input type="text" id="inputCariPekerja" class="search-input" placeholder="Cari nama pekerja atau keahlian..." oninput="filterPekerja(this.value)">
-          <button type="button" class="search-clear" onclick="clearCariPekerja()" aria-label="Hapus pencarian">&times;</button>
+          <button type="button" class="search-clear" onclick="clearCariPekerja()" aria-label="Hapus pencarian"><i class="bi bi-x-lg"></i></button>
         </div>
         <div class="bulk-lembur-bar">
           <button type="button" class="btn-bulk-lembur" onclick="setSemuaLembur(7)">
@@ -83,7 +83,7 @@
           </button>
         </div>
         <button type="button" class="btn-shortcut-kirim" onclick="scrollToFoto()">
-          Lanjut ke Foto &amp; Kirim &darr;
+          Lanjut ke Foto &amp; Kirim <i class="bi bi-arrow-down"></i>
         </button>
         <div id="workerList"></div>
       </div>
@@ -91,7 +91,7 @@
       <!-- FOTO BUKTI -->
       <div id="cardFoto" class="card">
         <h2>Foto Kelompok Pekerja</h2>
-        <p id="descFoto" style="margin:0 0 10px; font-size:14px; color:#374151;">Ambil foto bersama pekerja grup terpilih di lokasi
+        <p id="descFoto" style="margin:0 0 10px; font-size:var(--fs-label); color:#374151;">Ambil foto bersama pekerja grup terpilih di lokasi
           proyek, atau pilih dari galeri.</p>
         <input type="file" id="inputFoto" accept="image/*" capture="environment" class="hidden"
           onchange="prosesFoto(event)">
@@ -100,12 +100,12 @@
         <button type="button" class="btn-secondary" onclick="bukaKamera()" style="margin-bottom:8px;">Ambil Foto Kamera</button>
         <button type="button" class="btn-secondary" onclick="$('inputGaleri').click()">Pilih dari Galeri</button>
         <img id="previewFoto" alt="Preview Foto">
-        <p id="infoFoto" style="font-size:13px; color:var(--success); font-weight:700; margin:8px 0 0;"></p>
+        <p id="infoFoto" style="font-size:var(--fs-kecil); color:var(--success); font-weight:700; margin:8px 0 0;"></p>
       </div>
 
       <!-- MODAL KAMERA (webcam laptop) -->
       <dialog id="modalKamera" onclose="stopStreamKamera()">
-        <h2 style="margin-top:0; font-size:18px;">Ambil Foto</h2>
+        <h2 style="margin-top:0;">Ambil Foto</h2>
         <video id="videoKamera" autoplay playsinline muted
           style="width:100%; border-radius:10px; background:#000; max-height:60vh;"></video>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px;">
@@ -116,14 +116,14 @@
 
       <button id="btnKirim" class="btn-success" onclick="kirimAbsensi()">Kirim Absensi Grup Ini</button>
       <div style="text-align:center; margin-top: 10px;">
-        <button type="button" class="btn-scroll-top" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">Kembali ke Atas &uarr;</button>
+        <button type="button" class="btn-scroll-top" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">Kembali ke Atas <i class="bi bi-arrow-up"></i></button>
       </div>
     </div>
   </div>
 
   <!-- MODAL KONFIRMASI KIRIM ABSENSI -->
   <dialog id="modalKonfirmasi">
-    <h2 style="margin-top:0; font-size:18px;">Konfirmasi Pengiriman</h2>
+    <h2 style="margin-top:0;">Konfirmasi Pengiriman</h2>
     <div id="konfirmasiRingkasan"></div>
     <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:16px;">
       <button type="button" class="btn-secondary" onclick="$('modalKonfirmasi').close()">Batal</button>
@@ -134,7 +134,7 @@
   <!-- MODAL TUNGGAL (UNTUK MANDOR & PEKERJA) -->
   <dialog id="modalPekerja">
     <h2 id="modalJudul" style="margin-top:0;">Tambah Pekerja</h2>
-    <p id="modalSub" style="font-size:13px; color:var(--primary); font-weight:700; margin:-4px 0 12px;"></p>
+    <p id="modalSub" style="font-size:var(--fs-kecil); color:var(--primary); font-weight:700; margin:-4px 0 12px;"></p>
 
     <label for="inputNamaBaru" id="labelNama">Nama Lengkap</label>
     <input type="text" id="inputNamaBaru" placeholder="Nama lengkap">
@@ -159,9 +159,9 @@
     </div>
   </dialog>
 
-  <script src="app-core.js?v=3.9"></script>
-  <script src="app-pekerja.js?v=3.9"></script>
-  <script src="app-kirim.js?v=3.9"></script>
+  <script src="app-core.js?v=4.0"></script>
+  <script src="app-pekerja.js?v=4.0"></script>
+  <script src="app-kirim.js?v=4.0"></script>
 </body>
 
 </html>

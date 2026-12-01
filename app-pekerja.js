@@ -88,18 +88,35 @@ function updateBadgeKartu(i) {
   if (badge) {
     if (st === "baru") {
       badge.className = "badge-status badge-pending";
-      badge.textContent = "Belum Absen";
+      badge.innerHTML = "Belum Absen";
       card.className = "worker-item";
     } else if (st === "ubah") {
       badge.className = "badge-status badge-modified";
-      badge.textContent = "✎ Ada Perubahan";
+      badge.innerHTML = `<i class="bi bi-pencil"></i> Ada Perubahan`;
       card.className = "worker-item is-modified";
     } else {
       badge.className = "badge-status badge-done";
-      badge.textContent = "✓ Sudah Absen";
+      badge.innerHTML = `<i class="bi bi-check-lg"></i> Sudah Absen`;
       card.className = "worker-item is-done";
     }
   }
+  // Ringkasan panel lembur ikut diperbarui
+  const ringkas = card.querySelector('.lembur-ringkas');
+  if (ringkas) {
+    ringkas.textContent = p.jam_lembur > 0
+      ? `Lembur ${p.jam_lembur} jam${p.uang_makan ? ' + makan' : ''}${p.catatan ? ' · ada catatan' : ''}`
+      : (p.catatan ? `Catatan: ${p.catatan}` : "Lembur & catatan");
+  }
+  perbaruiTombolKirim();
+}
+
+// Tombol Kirim nonaktif kalau tidak ada yang perlu dikirim
+function perbaruiTombolKirim() {
+  const btn = $('btnKirim');
+  if (!btn) return;
+  const ada = pekerjaTampil.some(isWorkerChanged);
+  btn.disabled = !ada;
+  btn.textContent = ada ? "Kirim Absensi Grup Ini" : "Semua Pekerja Sudah Diabsen";
 }
 
 // 3. Render Daftar Pekerja dengan Indikator Status Absen
@@ -108,18 +125,24 @@ function renderDaftarPekerja() {
   $('jumlahPekerja').textContent = pekerjaTampil.length;
 
   if (!pekerjaTampil.length) {
-    list.innerHTML = `<p style="color:#6b7280; text-align:center;">Belum ada pekerja di grup ini. Klik <b>+ Pekerja Baru</b>.</p>`;
+    list.innerHTML = `<p style="color:var(--muted); text-align:center;">Belum ada pekerja di grup ini. Klik <b>+ Pekerja Baru</b>.</p>`;
+    perbaruiTombolKirim();
     return;
   }
 
   list.innerHTML = pekerjaTampil.map((p, i) => {
     const st = cekStatusPerubahan(p);
-    let badgeClass = "badge-done", badgeText = "✓ Sudah Absen", itemClass = "is-done";
+    let badgeClass = "badge-done", badgeText = `<i class="bi bi-check-lg"></i> Sudah Absen`, itemClass = "is-done";
     if (st === "baru") {
       badgeClass = "badge-pending"; badgeText = "Belum Absen"; itemClass = "";
     } else if (st === "ubah") {
-      badgeClass = "badge-modified"; badgeText = "✎ Ada Perubahan"; itemClass = "is-modified";
+      badgeClass = "badge-modified"; badgeText = `<i class="bi bi-pencil"></i> Ada Perubahan`; itemClass = "is-modified";
     }
+
+    // Ringkasan lembur untuk judul panel yang bisa dibuka-tutup
+    const ringkas = p.jam_lembur > 0
+      ? `Lembur ${p.jam_lembur} jam${p.uang_makan ? ' + makan' : ''}${p.catatan ? ' &middot; ada catatan' : ''}`
+      : (p.catatan ? `Catatan: ${esc(p.catatan)}` : "Lembur & catatan");
 
     // Animasi stagger halus maksimal untuk 15 kartu pertama agar performa tetap 60fps
     const delay = Math.min(i * 0.03, 0.45);
@@ -137,33 +160,40 @@ function renderDaftarPekerja() {
         <button type="button" class="status-btn ${p.status_hadir === 0.5 ? 'active-half' : ''}" onclick="setStatus(${i}, 0.5, this)">1/2 Hari</button>
         <button type="button" class="status-btn ${p.status_hadir === 0 ? 'active-absent' : ''}" onclick="setStatus(${i}, 0, this)">Absen (0)</button>
       </div>
-      <button type="button" class="meal-btn ${p.uang_makan === 1 ? 'active-meal' : ''}" onclick="toggleMakan(${i}, this)">
-        ${p.uang_makan === 1 ? '✓ Dapat Uang Makan (Lembur 7 Jam)' : '+ Centang Uang Makan (Lembur 7 Jam)'}
-      </button>
 
-      <!-- Panel Lembur & Catatan Ringkas -->
-      <div class="lembur-wrapper">
-        <div class="lembur-header">
-          <span class="lembur-label">Jam Lembur:</span>
-          <div class="lembur-quick-btns">
-            <button type="button" class="btn-lembur ${p.jam_lembur === 1 ? 'active' : ''}" data-jam="1" onclick="setLembur(${i}, 1)">+1</button>
-            <button type="button" class="btn-lembur ${p.jam_lembur === 2 ? 'active' : ''}" data-jam="2" onclick="setLembur(${i}, 2)">+2</button>
-            <button type="button" class="btn-lembur ${p.jam_lembur === 3 ? 'active' : ''}" data-jam="3" onclick="setLembur(${i}, 3)">+3</button>
-            <button type="button" class="btn-lembur ${p.jam_lembur === 4 ? 'active' : ''}" data-jam="4" onclick="setLembur(${i}, 4)">+4</button>
-            <button type="button" class="btn-lembur ${p.jam_lembur === 5 ? 'active' : ''}" data-jam="5" onclick="setLembur(${i}, 5)">+5</button>
-            <button type="button" class="btn-lembur ${p.jam_lembur === 6 ? 'active' : ''}" data-jam="6" onclick="setLembur(${i}, 6)">+6</button>
-            <button type="button" class="btn-lembur ${p.jam_lembur === 7 ? 'active' : ''}" data-jam="7" onclick="setLembur(${i}, 7)">+7</button>
-            <button type="button" class="btn-lembur btn-reset ${p.jam_lembur === 0 ? 'active' : ''}" data-jam="0" onclick="setLembur(${i}, 0)">✕</button>
+      <!-- Panel Lembur & Catatan — diciutkan agar kartu ringkas -->
+      <details class="lembur-wrapper"${(p.jam_lembur > 0 || p.uang_makan === 1 || p.catatan) ? " open" : ""}>
+        <summary class="lembur-summary">
+          <span class="lembur-ringkas">${ringkas}</span>
+          <i class="bi bi-chevron-down lembur-chev"></i>
+        </summary>
+        <div class="lembur-body">
+          <button type="button" class="meal-btn ${p.uang_makan === 1 ? 'active-meal' : ''}" onclick="toggleMakan(${i}, this)">
+            ${p.uang_makan === 1 ? '<i class="bi bi-check-lg"></i> Dapat Uang Makan (Lembur 7 Jam)' : '+ Centang Uang Makan (Lembur 7 Jam)'}
+          </button>
+          <div class="lembur-header">
+            <span class="lembur-label">Jam Lembur:</span>
+            <div class="lembur-quick-btns">
+              <button type="button" class="btn-lembur ${p.jam_lembur === 1 ? 'active' : ''}" data-jam="1" onclick="setLembur(${i}, 1)">1</button>
+              <button type="button" class="btn-lembur ${p.jam_lembur === 2 ? 'active' : ''}" data-jam="2" onclick="setLembur(${i}, 2)">2</button>
+              <button type="button" class="btn-lembur ${p.jam_lembur === 3 ? 'active' : ''}" data-jam="3" onclick="setLembur(${i}, 3)">3</button>
+              <button type="button" class="btn-lembur ${p.jam_lembur === 4 ? 'active' : ''}" data-jam="4" onclick="setLembur(${i}, 4)">4</button>
+              <button type="button" class="btn-lembur ${p.jam_lembur === 5 ? 'active' : ''}" data-jam="5" onclick="setLembur(${i}, 5)">5</button>
+              <button type="button" class="btn-lembur ${p.jam_lembur === 6 ? 'active' : ''}" data-jam="6" onclick="setLembur(${i}, 6)">6</button>
+              <button type="button" class="btn-lembur ${p.jam_lembur === 7 ? 'active' : ''}" data-jam="7" onclick="setLembur(${i}, 7)">7</button>
+              <button type="button" class="btn-lembur btn-reset ${p.jam_lembur === 0 ? 'active' : ''}" data-jam="0" onclick="setLembur(${i}, 0)" aria-label="Nol kan lembur"><i class="bi bi-x-lg"></i></button>
+            </div>
+          </div>
+          <div class="extra-inputs">
+            <input type="number" class="input-lembur" min="0" max="12" step="0.5" placeholder="Jam" value="${p.jam_lembur || ''}" oninput="onInputLembur(${i}, this.value)">
+            <input type="text" placeholder="Catatan singkat (opsional)" value="${esc(p.catatan)}" oninput="pekerjaTampil[${i}].catatan = this.value; updateBadgeKartu(${i});">
           </div>
         </div>
-        <div class="extra-inputs">
-          <input type="number" class="input-lembur" min="0" max="12" step="0.5" placeholder="Jam" value="${p.jam_lembur || ''}" oninput="onInputLembur(${i}, this.value)">
-          <input type="text" placeholder="Catatan singkat (opsional)" value="${esc(p.catatan)}" oninput="pekerjaTampil[${i}].catatan = this.value; updateBadgeKartu(${i});">
-        </div>
-      </div>
+      </details>
     </div>
   `;
   }).join('');
+  perbaruiTombolKirim();
 }
 
 // Tombol Cepat Jam Lembur
@@ -187,7 +217,7 @@ function setLembur(i, jam) {
     const mealBtn = card.querySelector('.meal-btn');
     if (mealBtn) {
       mealBtn.className = `meal-btn ${p.uang_makan ? 'active-meal' : ''}`;
-      mealBtn.textContent = p.uang_makan ? '✓ Dapat Uang Makan (Lembur 7 Jam)' : '+ Centang Uang Makan (Lembur 7 Jam)';
+      mealBtn.innerHTML = p.uang_makan ? '<i class="bi bi-check-lg"></i> Dapat Uang Makan (Lembur 7 Jam)' : '+ Centang Uang Makan (Lembur 7 Jam)';
     }
 
     card.querySelectorAll('.btn-lembur').forEach(btn => {
@@ -195,6 +225,9 @@ function setLembur(i, jam) {
       if (bJam === p.jam_lembur) btn.classList.add('active');
       else btn.classList.remove('active');
     });
+
+    const panel = card.querySelector('.lembur-wrapper');
+    if (panel) panel.open = true;
   }
 
   updateBadgeKartu(i);
@@ -227,7 +260,7 @@ function onInputLembur(i, val) {
     const mealBtn = card.querySelector('.meal-btn');
     if (mealBtn) {
       mealBtn.className = `meal-btn ${p.uang_makan ? 'active-meal' : ''}`;
-      mealBtn.textContent = p.uang_makan ? '✓ Dapat Uang Makan (Lembur 7 Jam)' : '+ Centang Uang Makan (Lembur 7 Jam)';
+      mealBtn.innerHTML = p.uang_makan ? '<i class="bi bi-check-lg"></i> Dapat Uang Makan (Lembur 7 Jam)' : '+ Centang Uang Makan (Lembur 7 Jam)';
     }
 
     card.querySelectorAll('.btn-lembur').forEach(btn => {
@@ -312,7 +345,7 @@ function setStatus(i, val, btn) {
 
   const mealBtn = card.querySelector('.meal-btn');
   mealBtn.className = `meal-btn ${p.uang_makan ? 'active-meal' : ''}`;
-  mealBtn.textContent = p.uang_makan ? '✓ Dapat Uang Makan (Lembur 7 Jam)' : '+ Centang Uang Makan (Lembur 7 Jam)';
+  mealBtn.innerHTML = p.uang_makan ? '<i class="bi bi-check-lg"></i> Dapat Uang Makan (Lembur 7 Jam)' : '+ Centang Uang Makan (Lembur 7 Jam)';
 
   if (val === 0) {
     const numInput = card.querySelector('.input-lembur');
@@ -331,7 +364,7 @@ function toggleMakan(i, btn) {
   if (p.status_hadir === 0) return;
   p.uang_makan = p.uang_makan === 1 ? 0 : 1;
   btn.className = `meal-btn ${p.uang_makan ? 'active-meal' : ''}`;
-  btn.textContent = p.uang_makan ? '✓ Dapat Uang Makan (Lembur 7 Jam)' : '+ Centang Uang Makan (Lembur 7 Jam)';
+  btn.innerHTML = p.uang_makan ? '<i class="bi bi-check-lg"></i> Dapat Uang Makan (Lembur 7 Jam)' : '+ Centang Uang Makan (Lembur 7 Jam)';
   updateBadgeKartu(i);
 }
 
