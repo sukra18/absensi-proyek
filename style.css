@@ -242,6 +242,50 @@ button:disabled {
   }
 }
 
+/* Animasi saat masuk viewport (scroll-driven, tanpa library).
+   animation-range dipilih supaya animasi SELESAI saat elemen ~40% terlihat,
+   bukan molor sampai elemen hampir keluar layar. */
+@keyframes munculView {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-in {
+  animation: munculView linear both;
+  animation-timeline: view();
+  /* cover 0-20% dipakai karena elemen tinggi (daftar pekerja bisa >2500px)
+     tidak pernah menyelesaikan range "entry" — dulu opacity-nya nyangkut di 0.17 */
+  animation-range: cover 0% cover 20%;
+}
+
+/* Fallback browser tanpa scroll-driven animation: tampil normal, jangan sembunyikan */
+@supports not (animation-timeline: view()) {
+  .animate-in {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Hormati preferensi kurangi gerak */
+@media (prefers-reduced-motion: reduce) {
+  .animate-in {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+
+  .worker-item {
+    animation: none;
+  }
+}
+
 .worker-item:active {
   transform: scale(0.995);
 }
