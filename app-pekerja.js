@@ -161,6 +161,13 @@ function renderDaftarPekerja() {
         <button type="button" class="status-btn ${p.status_hadir === 0 ? 'active-absent' : ''}" onclick="setStatus(${i}, 0, this)">Absen (0)</button>
       </div>
 
+      <!-- Shortcut: sekali tekan langsung lembur 7 jam + uang makan -->
+      <button type="button" class="quick7-btn ${p.jam_lembur === 7 && p.uang_makan === 1 ? 'active-quick7' : ''}"
+        onclick="toggleLembur7(${i}, this)" ${p.status_hadir === 0 ? 'disabled' : ''}>
+        <i class="bi bi-lightning-charge-fill"></i>
+        ${p.jam_lembur === 7 && p.uang_makan === 1 ? 'Lembur 7 Jam + Makan (aktif)' : 'Lembur 7 Jam + Makan'}
+      </button>
+
       <!-- Panel Lembur & Catatan — diciutkan agar kartu ringkas -->
       <details class="lembur-wrapper"${(p.jam_lembur > 0 || p.uang_makan === 1 || p.catatan) ? " open" : ""}>
         <summary class="lembur-summary">
@@ -196,6 +203,28 @@ function renderDaftarPekerja() {
   perbaruiTombolKirim();
 }
 
+// Shortcut per pekerja: sekali tekan = lembur 7 jam + uang makan, tekan lagi = reset
+function toggleLembur7(i, btn) {
+  const p = pekerjaTampil[i];
+  if (p.status_hadir === 0) return notif("Pekerja ini berstatus Absen. Ubah status hadir dahulu.", false);
+
+  const aktif = p.jam_lembur === 7 && p.uang_makan === 1;
+  const card = document.querySelector(`.worker-item[data-idx="${i}"]`);
+  const panel = card ? card.querySelector('.lembur-wrapper') : null;
+  const sebelumnyaTerbuka = panel ? panel.open : false;
+
+  setLembur(i, aktif ? 0 : 7);
+
+  // Jangan buka panel — tetap seperti sebelum diklik
+  if (panel) panel.open = sebelumnyaTerbuka;
+
+  if (btn) {
+    const nyala = p.jam_lembur === 7 && p.uang_makan === 1;
+    btn.className = `quick7-btn ${nyala ? 'active-quick7' : ''}`;
+    btn.innerHTML = `<i class="bi bi-lightning-charge-fill"></i> ${nyala ? 'Lembur 7 Jam + Makan (aktif)' : 'Lembur 7 Jam + Makan'}`;
+  }
+}
+
 // Tombol Cepat Jam Lembur
 function setLembur(i, jam) {
   const p = pekerjaTampil[i];
@@ -228,6 +257,8 @@ function setLembur(i, jam) {
 
     const panel = card.querySelector('.lembur-wrapper');
     if (panel) panel.open = true;
+
+    sinkronQuick7(i, card);
   }
 
   updateBadgeKartu(i);
@@ -268,6 +299,8 @@ function onInputLembur(i, val) {
       if (bJam === p.jam_lembur) btn.classList.add('active');
       else btn.classList.remove('active');
     });
+
+    sinkronQuick7(i, card);
   }
 
   updateBadgeKartu(i);
@@ -356,7 +389,19 @@ function setStatus(i, val, btn) {
     });
   }
 
+  sinkronQuick7(i, card);
   updateBadgeKartu(i);
+}
+
+// Samakan tampilan tombol shortcut lembur 7 jam dengan state pekerja
+function sinkronQuick7(i, card) {
+  const p = pekerjaTampil[i];
+  const btn = (card || document.querySelector(`.worker-item[data-idx="${i}"]`))?.querySelector('.quick7-btn');
+  if (!btn) return;
+  const nyala = p.jam_lembur === 7 && p.uang_makan === 1;
+  btn.disabled = p.status_hadir === 0;
+  btn.className = `quick7-btn ${nyala ? 'active-quick7' : ''}`;
+  btn.innerHTML = `<i class="bi bi-lightning-charge-fill"></i> ${nyala ? 'Lembur 7 Jam + Makan (aktif)' : 'Lembur 7 Jam + Makan'}`;
 }
 
 function toggleMakan(i, btn) {
@@ -365,6 +410,7 @@ function toggleMakan(i, btn) {
   p.uang_makan = p.uang_makan === 1 ? 0 : 1;
   btn.className = `meal-btn ${p.uang_makan ? 'active-meal' : ''}`;
   btn.innerHTML = p.uang_makan ? '<i class="bi bi-check-lg"></i> Dapat Uang Makan (Lembur 7 Jam)' : '+ Centang Uang Makan (Lembur 7 Jam)';
+  sinkronQuick7(i);
   updateBadgeKartu(i);
 }
 

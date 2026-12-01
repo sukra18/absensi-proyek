@@ -412,6 +412,44 @@ button:disabled {
   outline: none;
 }
 
+/* Shortcut per pekerja: lembur 7 jam + uang makan sekali tekan */
+.quick7-btn {
+  width: 100%;
+  min-height: 44px;
+  margin-bottom: 8px;
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: var(--fs-label);
+  font-weight: 700;
+  border-radius: 8px;
+  border: 1.5px solid #d97706;
+  background: #fffbeb;
+  color: #92400e;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.quick7-btn:hover {
+  background: #fef3c7;
+  border-color: #b45309;
+}
+
+.quick7-btn.active-quick7 {
+  background: #d97706;
+  border-color: #b45309;
+  color: #fff;
+}
+
+.quick7-btn:disabled {
+  background: #f3f4f6 !important;
+  border-color: #d1d5db !important;
+  color: #9ca3af !important;
+  cursor: not-allowed;
+}
+
 /* Kontainer Lembur — bisa dibuka/tutup */
 .lembur-wrapper {
   background: #f8fafc;
