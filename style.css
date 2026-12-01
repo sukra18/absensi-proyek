@@ -332,6 +332,7 @@ button:disabled {
 /* Wadah PIN + tombol mata */
 .pin-wrapper {
   position: relative;
+  margin-bottom: 14px;
 }
 
 .pin-wrapper #inputPin {
