@@ -308,6 +308,41 @@ button:disabled {
 }
 
 /* Pencarian Pekerja */
+/* Wadah PIN + tombol mata */
+.pin-wrapper {
+  position: relative;
+}
+
+.pin-wrapper #inputPin {
+  padding-right: 46px;
+  margin-bottom: 0;
+}
+
+/* Tombol mata — absolute, kebal global button{width:100%} */
+.pin-eye {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 34px;
+  height: 34px;
+  min-height: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: #6b7280;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pin-eye:hover {
+  color: #111827;
+}
+
 .search-wrapper {
   margin-bottom: 12px;
   position: relative;

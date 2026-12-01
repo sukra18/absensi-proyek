@@ -8,7 +8,8 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <title>Absensi Harian Pekerja Lapangan</title>
-  <link rel="stylesheet" href="style.css?v=3.1">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="style.css?v=3.2">
 </head>
 
 <body>
@@ -21,7 +22,12 @@
       <h1>Absensi Pekerja Lapangan</h1>
       <p style="margin: 4px 0 16px; color:#4b5563;">Masukkan PIN Proyek untuk mulai mengisi absensi.</p>
       <label for="inputPin">PIN Proyek</label>
-      <input type="password" id="inputPin" inputmode="numeric" placeholder="Contoh: 1234" maxlength="6">
+      <div class="pin-wrapper">
+        <input type="password" id="inputPin" inputmode="numeric" placeholder="Contoh: 1234" maxlength="6">
+        <button type="button" id="btnLihatPin" class="pin-eye" onclick="togglePin()" aria-label="Tampilkan PIN" title="Tampilkan PIN">
+          <i class="bi bi-eye"></i>
+        </button>
+      </div>
       <button id="btnMasuk" class="btn-primary" onclick="verifikasiPin()">Masuk</button>
 
       <!-- LINK PANDUAN -->
@@ -153,9 +159,9 @@
     </div>
   </dialog>
 
-  <script src="app-core.js?v=3.8"></script>
-  <script src="app-pekerja.js?v=3.8"></script>
-  <script src="app-kirim.js?v=3.8"></script>
+  <script src="app-core.js?v=3.9"></script>
+  <script src="app-pekerja.js?v=3.9"></script>
+  <script src="app-kirim.js?v=3.9"></script>
 </body>
 
 </html>

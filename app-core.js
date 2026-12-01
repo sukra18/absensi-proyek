@@ -38,6 +38,20 @@ function tutupAlert() {
   if (b) b.style.display = 'none';
 }
 
+// Toggle tampil/sembunyikan PIN
+function togglePin() {
+  const inp = $('inputPin');
+  const btn = $('btnLihatPin');
+  if (!inp) return;
+  const tampil = inp.type === 'password';
+  inp.type = tampil ? 'text' : 'password';
+  if (btn) {
+    btn.innerHTML = `<i class="bi bi-eye${tampil ? '-slash' : ''}"></i>`;
+    btn.setAttribute('aria-label', tampil ? 'Sembunyikan PIN' : 'Tampilkan PIN');
+    btn.title = tampil ? 'Sembunyikan PIN' : 'Tampilkan PIN';
+  }
+}
+
 function notif(pesan, sukses = true) {
   const b = $('alertBox');
   b.innerHTML = `
