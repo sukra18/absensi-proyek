@@ -1,31 +1,76 @@
 // app-kirim.js - Foto, GPS, kirim absensi, modal tambah
 // 4. Kompresi Foto (kamera atau galeri)
-function prosesFoto(e) {
-  const file = e.target.files[0];
-  if (!file) return;
-
+function simpanFoto(dataUrl) {
   $('infoFoto').textContent = "Memproses foto...";
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement('canvas'), maxW = 1024;
+    let w = img.width, h = img.height;
+    if (w > maxW) { h = Math.round((h * maxW) / w); w = maxW; }
+    c.width = w; c.height = h;
+    c.getContext('2d').drawImage(img, 0, 0, w, h);
 
-  const r = new FileReader();
-  r.onload = ev => {
-    const img = new Image();
-    img.onload = () => {
-      const c = document.createElement('canvas'), maxW = 1024;
-      let w = img.width, h = img.height;
-      if (w > maxW) { h = Math.round((h * maxW) / w); w = maxW; }
-      c.width = w; c.height = h;
-      const ctx = c.getContext('2d');
-      ctx.drawImage(img, 0, 0, w, h);
+    fotoBase64 = c.toDataURL('image/jpeg', 0.7);
 
-      fotoBase64 = c.toDataURL('image/jpeg', 0.7);
-
-      $('previewFoto').src = fotoBase64;
-      $('previewFoto').style.display = 'block';
-      $('infoFoto').textContent = `Foto siap dikirim (${Math.round((fotoBase64.length * 3) / 4 / 1024)} KB).`;
-    };
-    img.src = ev.target.result;
+    $('previewFoto').src = fotoBase64;
+    $('previewFoto').style.display = 'block';
+    $('infoFoto').textContent = `Foto siap dikirim (${Math.round((fotoBase64.length * 3) / 4 / 1024)} KB).`;
   };
+  img.src = dataUrl;
+}
+
+function prosesFoto(e) {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  const r = new FileReader();
+  r.onload = ev => simpanFoto(ev.target.result);
   r.readAsDataURL(file);
+}
+
+// Kamera langsung: HP pakai kamera native, laptop pakai webcam (getUserMedia)
+let streamKamera = null;
+
+function bukaKamera() {
+  // HP: biarkan kamera native (capture) yang buka. Laptop/desktop: webcam via getUserMedia.
+  const ponsel = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+  if (ponsel || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    return $('inputFoto').click();
+  }
+  navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+    .then(s => {
+      streamKamera = s;
+      const v = $('videoKamera');
+      v.srcObject = s;
+      $('modalKamera').showModal();
+    })
+    .catch(err => {
+      notif(`Kamera tidak bisa diakses (${err.name || 'izin ditolak'}). Gunakan tombol Pilih dari Galeri.`, false);
+    });
+}
+
+function stopStreamKamera() {
+  if (streamKamera) {
+    streamKamera.getTracks().forEach(t => t.stop());
+    streamKamera = null;
+  }
+  const v = $('videoKamera');
+  if (v) v.srcObject = null;
+}
+
+function tutupKamera() {
+  stopStreamKamera();
+  $('modalKamera').close();
+}
+
+function jepretKamera() {
+  const v = $('videoKamera');
+  if (!v || !v.videoWidth) return;
+  const c = document.createElement('canvas');
+  c.width = v.videoWidth; c.height = v.videoHeight;
+  c.getContext('2d').drawImage(v, 0, 0);
+  const dataUrl = c.toDataURL('image/jpeg', 0.95);
+  tutupKamera();
+  simpanFoto(dataUrl);
 }
 
 function getGPS() {

@@ -91,11 +91,22 @@
           onchange="prosesFoto(event)">
         <input type="file" id="inputGaleri" accept="image/*" class="hidden"
           onchange="prosesFoto(event)">
-        <button type="button" class="btn-secondary" onclick="$('inputFoto').click()" style="margin-bottom:8px;">Ambil Foto Kamera</button>
+        <button type="button" class="btn-secondary" onclick="bukaKamera()" style="margin-bottom:8px;">Ambil Foto Kamera</button>
         <button type="button" class="btn-secondary" onclick="$('inputGaleri').click()">Pilih dari Galeri</button>
         <img id="previewFoto" alt="Preview Foto">
         <p id="infoFoto" style="font-size:13px; color:var(--success); font-weight:700; margin:8px 0 0;"></p>
       </div>
+
+      <!-- MODAL KAMERA (webcam laptop) -->
+      <dialog id="modalKamera" onclose="stopStreamKamera()">
+        <h2 style="margin-top:0; font-size:18px;">Ambil Foto</h2>
+        <video id="videoKamera" autoplay playsinline muted
+          style="width:100%; border-radius:10px; background:#000; max-height:60vh;"></video>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px;">
+          <button type="button" class="btn-secondary" onclick="tutupKamera()">Batal</button>
+          <button type="button" class="btn-success" onclick="jepretKamera()">Jepret</button>
+        </div>
+      </dialog>
 
       <button id="btnKirim" class="btn-success" onclick="kirimAbsensi()">Kirim Absensi Grup Ini</button>
       <div style="text-align:center; margin-top: 10px;">
@@ -142,9 +153,9 @@
     </div>
   </dialog>
 
-  <script src="app-core.js?v=3.7"></script>
-  <script src="app-pekerja.js?v=3.7"></script>
-  <script src="app-kirim.js?v=3.7"></script>
+  <script src="app-core.js?v=3.8"></script>
+  <script src="app-pekerja.js?v=3.8"></script>
+  <script src="app-kirim.js?v=3.8"></script>
 </body>
 
 </html>
