@@ -112,11 +112,10 @@ async function kirimAbsensi() {
   const totalLembur = pekerjaDikirim.reduce((s, p) => s + (Number(p.jam_lembur) || 0), 0);
   const jumlahMakan = pekerjaDikirim.filter(p => p.uang_makan === 1).length;
 
-  // Rekap biaya: HOK = status_hadir, lembur dibayar per jam, makan per orang
-  let totalHok = 0, biayaUpah = 0, biayaLembur = 0, biayaMakan = 0, adaTarif = false;
+  // Rekap biaya: lembur dibayar per jam, makan per orang
+  let biayaUpah = 0, biayaLembur = 0, biayaMakan = 0, adaTarif = false;
   pekerjaDikirim.forEach(p => {
     const hok = Number(p.status_hadir) || 0;
-    totalHok += hok;
     const upah = Number(p.upah_harian) || 0;
     const tarifLembur = Number(p.tarif_lembur) || 0;
     const tarifMakan = Number(p.tarif_uang_makan) || 0;
@@ -144,9 +143,8 @@ async function kirimAbsensi() {
       <div class="konfirmasi-row"><span>Dapat Uang Makan</span><span>${jumlahMakan > 0 ? jumlahMakan + ' orang' : '-'}</span></div>
     </div>
     <div class="konfirmasi-info">
-      <div class="konfirmasi-row"><span>Total HOK</span><strong>${totalHok % 1 === 0 ? totalHok : totalHok.toFixed(1)}</strong></div>
       ${adaTarif ? `
-      <div class="konfirmasi-row"><span>Upah (HOK)</span><span>${rupiah(biayaUpah)}</span></div>
+      <div class="konfirmasi-row"><span>Upah</span><span>${rupiah(biayaUpah)}</span></div>
       <div class="konfirmasi-row"><span>Lembur</span><span>${rupiah(biayaLembur)}</span></div>
       <div class="konfirmasi-row"><span>Uang Makan</span><span>${rupiah(biayaMakan)}</span></div>
       <div class="konfirmasi-row konfirmasi-total"><span>Total Biaya</span><strong>${rupiah(totalBiaya)}</strong></div>
