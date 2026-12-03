@@ -28,9 +28,12 @@ function updateLabelTanggal() {
   });
 }
 
-$('tanggalHariIni').textContent = new Date().toLocaleDateString("id-ID", {
-  weekday: "long", day: "numeric", month: "long", year: "numeric"
-});
+// Isi label tanggal hari ini bila elemennya ada (tidak semua halaman punya)
+if ($('tanggalHariIni')) {
+  $('tanggalHariIni').textContent = new Date().toLocaleDateString("id-ID", {
+    weekday: "long", day: "numeric", month: "long", year: "numeric"
+  });
+}
 
 // Helper Alert
 function tutupAlert() {
