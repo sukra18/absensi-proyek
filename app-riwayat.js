@@ -189,7 +189,7 @@ function renderPerTanggal(hasil) {
     grup[r.tanggal].push(r);
   });
 
-  const tanggalUrut = Object.keys(grup).sort().reverse();
+  const tanggalUrut = Object.keys(grup).sort();
 
   return tanggalUrut.map((tgl, idx) => {
     const [y, m, d] = tgl.split("-").map(Number);
