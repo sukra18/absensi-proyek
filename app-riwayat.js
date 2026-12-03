@@ -136,7 +136,7 @@ function renderRingkasan() {
   $('isiRingkasan').innerHTML = `
     <div class="konfirmasi-info">
       <div class="konfirmasi-row"><span>Total Baris Absensi</span><strong>${r.jumlah_baris}</strong></div>
-      <div class="konfirmasi-row"><span>Pekerja Unik</span><strong>${r.jumlah_pekerja} orang</strong></div>
+      <div class="konfirmasi-row"><span>Jumlah Pekerja</span><strong>${r.jumlah_pekerja} orang</strong></div>
       <div class="konfirmasi-row"><span>Mandor</span><strong>${r.jumlah_mandor}</strong></div>
       ${isAdmin ? `<div class="konfirmasi-row"><span>Proyek</span><strong>${r.jumlah_proyek}</strong></div>` : ''}
     </div>
