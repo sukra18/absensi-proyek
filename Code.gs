@@ -121,6 +121,11 @@ function doGet(e) {
       });
     }
 
+    // Mode khusus: riwayat absensi rentang tanggal (read-only)
+    if (String(e.parameter.mode || "").trim() === "riwayat") {
+      return handleRiwayat(auth, e.parameter);
+    }
+
     const daftarProyek = [],
       proyekSet = new Set();
     const sheetProyek = getSheet(CONFIG.SHEET_PROYEK);
@@ -245,6 +250,133 @@ function doGet(e) {
       message: "Gagal memuat data: " + err.message,
     });
   }
+}
+
+/**
+ * 1b. GET mode=riwayat: Daftar absensi dalam rentang tanggal (read-only)
+ * Parameter: pin, dari, sampai (yyyy-MM-dd)
+ */
+function handleRiwayat(auth, param) {
+  const dari = String(param.dari || "").trim();
+  const sampai = String(param.sampai || dari).trim();
+
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dari) || !/^\d{4}-\d{2}-\d{2}$/.test(sampai)) {
+    return jsonRes({
+      status: "error",
+      message: "Format tanggal harus yyyy-MM-dd.",
+    });
+  }
+  if (dari > sampai) {
+    return jsonRes({
+      status: "error",
+      message: "Tanggal awal tidak boleh melebihi tanggal akhir.",
+    });
+  }
+
+  // Batasi rentang maksimal 31 hari agar tidak membebani server
+  const selisihHari =
+    (new Date(sampai + "T00:00:00Z") - new Date(dari + "T00:00:00Z")) / 86400000;
+  if (selisihHari > 31) {
+    return jsonRes({
+      status: "error",
+      message: "Rentang maksimal 31 hari.",
+    });
+  }
+
+  const sheetLog = getSheet(CONFIG.SHEET_LOG);
+  if (!sheetLog) {
+    return jsonRes({ status: "error", message: "Sheet log tidak ditemukan." });
+  }
+
+  const logData = sheetLog.getDataRange().getValues();
+  const baris = [];
+  const proyekSet = new Set();
+  const mandorSet = new Set();
+  const pekerjaSet = new Set();
+  let totalJamLembur = 0;
+  let totalMakan = 0;
+  let totalHok = 0;
+
+  for (let i = 1; i < logData.length; i++) {
+    const tgl = formatTglStr(logData[i][1]); // B: Tanggal
+    if (!tgl || tgl < dari || tgl > sampai) continue;
+
+    const proyek = String(logData[i][2] || "").trim(); // C
+    // Pelaksana hanya boleh melihat proyeknya sendiri
+    if (!auth.isAdmin && proyek !== auth.proyekFilter) continue;
+
+    const mandor = String(logData[i][3] || "").trim(); // D
+    const idPekerja = String(logData[i][5] || "").trim(); // F
+    const namaPekerja = String(logData[i][6] || "").trim(); // G
+    const keahlian = String(logData[i][7] || "").trim(); // H
+    const statusHadir = Number(logData[i][8]) || 0; // I
+    const jamLembur = Number(logData[i][9]) || 0; // J
+    const uangMakan = Number(logData[i][10]) || 0; // K
+    const catatan = String(logData[i][13] || ""); // N
+
+    if (!idPekerja || !proyek) continue;
+
+    baris.push({
+      tanggal: tgl,
+      nama_proyek: proyek,
+      nama_mandor: mandor,
+      nama_operator: String(logData[i][4] || "").trim(),
+      id_pekerja: idPekerja,
+      nama_pekerja: namaPekerja,
+      keahlian,
+      status_hadir: statusHadir,
+      jam_lembur: jamLembur,
+      uang_makan: uangMakan,
+      catatan,
+      ada_foto: String(logData[i][12] || "").trim() !== "-",
+    });
+
+    if (proyek) proyekSet.add(proyek);
+    if (mandor) mandorSet.add(mandor);
+    pekerjaSet.add(idPekerja);
+    totalHok += statusHadir;
+    totalJamLembur += jamLembur;
+    totalMakan += uangMakan;
+  }
+
+  // Urutkan: tanggal terbaru dulu, lalu proyek, mandor, nama
+  baris.sort((a, b) => {
+    if (a.tanggal !== b.tanggal) return a.tanggal < b.tanggal ? 1 : -1;
+    if (a.nama_proyek !== b.nama_proyek) return a.nama_proyek.localeCompare(b.nama_proyek);
+    if (a.nama_mandor !== b.nama_mandor) return a.nama_mandor.localeCompare(b.nama_mandor);
+    return a.nama_pekerja.localeCompare(b.nama_pekerja);
+  });
+
+  // Rekap per tanggal
+  const perTanggal = {};
+  baris.forEach((b) => {
+    if (!perTanggal[b.tanggal]) {
+      perTanggal[b.tanggal] = { tanggal: b.tanggal, jumlah: 0, hok: 0, lembur: 0, hadir: 0 };
+    }
+    const t = perTanggal[b.tanggal];
+    t.jumlah++;
+    t.hok += b.status_hadir;
+    t.lembur += b.jam_lembur;
+    if (b.status_hadir > 0) t.hadir++;
+  });
+
+  return jsonRes({
+    status: "success",
+    is_admin: auth.isAdmin,
+    dari,
+    sampai,
+    daftar_riwayat: baris,
+    per_tanggal: Object.values(perTanggal).sort((a, b) => (a.tanggal < b.tanggal ? 1 : -1)),
+    ringkasan: {
+      jumlah_baris: baris.length,
+      jumlah_pekerja: pekerjaSet.size,
+      jumlah_proyek: proyekSet.size,
+      jumlah_mandor: mandorSet.size,
+      total_hok: totalHok,
+      total_lembur: totalJamLembur,
+      total_makan: totalMakan,
+    },
+  });
 }
 
 /**

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <title>Riwayat Absensi</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="style.css?v=5.2">
+  <link rel="stylesheet" href="style-riwayat.css?v=1.1">
+</head>
+
+<body>
+
+  <div class="container">
+    <div id="alertBox" class="alert"></div>
+
+    <!-- PIN LOGIN -->
+    <div id="pinSection" class="card animate-in">
+      <h1>Riwayat Absensi</h1>
+      <p style="margin: 4px 0 16px; color:#4b5563;">Masukkan PIN Proyek untuk melihat riwayat absensi.</p>
+      <label for="inputPin">PIN Proyek</label>
+      <div class="pin-wrapper">
+        <input type="password" id="inputPin" inputmode="numeric" placeholder="Contoh: 1234" maxlength="6">
+        <button type="button" id="btnLihatPin" class="pin-eye" onclick="togglePin()" aria-label="Tampilkan PIN" title="Tampilkan PIN">
+          <i class="bi bi-eye"></i>
+        </button>
+      </div>
+      <button id="btnMasuk" class="btn-primary" onclick="masukRiwayat()">Masuk</button>
+    </div>
+
+    <!-- HALAMAN RIWAYAT -->
+    <div id="mainSection" class="hidden">
+
+      <div class="card animate-in">
+        <div class="flex-between" style="margin-bottom:0;">
+          <h1>Riwayat Absensi</h1>
+          <button type="button" class="btn-logout" onclick="keluarRiwayat()" title="Keluar / Ganti PIN" aria-label="Keluar / Ganti PIN">
+            <i class="bi bi-box-arrow-right"></i> Keluar
+          </button>
+        </div>
+        <p id="infoProyek" style="margin:4px 0 14px; font-weight:700; color:var(--primary);"></p>
+
+        <label for="inputDari">Dari Tanggal</label>
+        <input type="date" id="inputDari">
+
+        <label for="inputSampai">Sampai Tanggal</label>
+        <input type="date" id="inputSampai">
+
+        <div class="bulk-lembur-bar">
+          <button type="button" class="btn-bulk-lembur" onclick="setRentang(7)">
+            <i class="bi bi-calendar-week"></i> 7 Hari
+          </button>
+          <button type="button" class="btn-bulk-reset" onclick="setRentang(30)" style="background:#eff6ff;border-color:#93c5fd;color:#1d4ed8;">
+            <i class="bi bi-calendar-month"></i> 30 Hari
+          </button>
+        </div>
+
+        <button type="button" class="btn-primary" onclick="muatRiwayat()" id="btnMuat">
+          <i class="bi bi-search"></i> Tampilkan
+        </button>
+      </div>
+
+      <!-- RINGKASAN -->
+      <div class="card" id="cardRingkasan" style="display:none;">
+        <h2>Ringkasan</h2>
+        <div id="isiRingkasan"></div>
+      </div>
+
+      <!-- FILTER -->
+      <div class="card" id="cardFilter" style="display:none;">
+        <h2>Filter</h2>
+        <div class="search-wrapper">
+          <input type="text" id="inputCari" class="search-input" placeholder="Cari nama pekerja atau mandor..." oninput="renderRiwayat()">
+          <button type="button" class="search-clear" onclick="bersihkanCari()" aria-label="Hapus pencarian"><i class="bi bi-x-lg"></i></button>
+        </div>
+        <label for="selectMandorFilter" style="margin-top:4px;">Mandor</label>
+        <select id="selectMandorFilter" onchange="renderRiwayat()">
+          <option value="">Semua mandor</option>
+        </select>
+      </div>
+
+      <!-- DAFTAR -->
+      <div class="card" id="cardDaftar" style="display:none;">
+        <div class="flex-between">
+          <h2 style="margin:0;">Daftar Absensi (<span id="jumlahBaris">0</span>)</h2>
+        </div>
+        <div id="daftarRiwayat"></div>
+      </div>
+
+      <div style="text-align:center; margin-top: 10px;">
+        <button type="button" class="btn-scroll-top" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">Kembali ke Atas <i class="bi bi-arrow-up"></i></button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app-core.js?v=5.2"></script>
+  <script src="app-riwayat.js?v=1.1"></script>
+</body>
+
+</html>

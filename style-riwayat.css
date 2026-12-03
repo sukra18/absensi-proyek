@@ -1,0 +1,79 @@
+/* ===== Halaman Riwayat Absensi (read-only) ===== */
+
+.riwayat-hari {
+  margin-bottom: 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.riwayat-hari-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  background: #f1f5f9;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: var(--fs-label);
+  color: #334155;
+}
+
+.riwayat-hari-head span {
+  color: var(--muted);
+  font-size: var(--fs-kecil);
+  font-weight: 700;
+}
+
+.riwayat-item {
+  padding: 10px 12px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.riwayat-item:last-child {
+  border-bottom: none;
+}
+
+.riwayat-nama {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.riwayat-detail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.riwayat-tag {
+  font-size: var(--fs-kecil);
+  font-weight: 700;
+  color: #475569;
+  background: #f1f5f9;
+  border-radius: 6px;
+  padding: 2px 7px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.riwayat-meta {
+  font-size: var(--fs-kecil);
+  color: var(--muted);
+}
+
+.riwayat-catatan {
+  margin-top: 6px;
+  padding: 6px 10px;
+  background: #f8fafc;
+  border-left: 3px solid #cbd5e1;
+  border-radius: 4px;
+  font-size: var(--fs-kecil);
+  color: #475569;
+}
