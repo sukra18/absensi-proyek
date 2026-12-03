@@ -960,19 +960,34 @@ dialog::backdrop {
 }
 
 .btn-scroll-top {
-  background: none;
-  border: none;
-  color: #475569;
-  font-size: var(--fs-label);
-  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: auto;
   min-height: 44px;
-  padding: 10px 16px;
-  text-decoration: underline;
-  transition: color 0.15s ease;
+  padding: 10px 20px;
+  background: #fff;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 8px;
+  color: #334155;
+  font-size: var(--fs-label);
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .btn-scroll-top:hover {
+  background: #f1f5f9;
+  border-color: #94a3b8;
   color: #1e293b;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+}
+
+.btn-scroll-top:active {
+  background: #e2e8f0;
+  box-shadow: none;
 }
 
 /* ===== Responsif Layar Kecil (<=360px) ===== */
