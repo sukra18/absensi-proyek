@@ -9,7 +9,7 @@
   <meta http-equiv="Expires" content="0">
   <title>Riwayat Absensi</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-  <link rel="stylesheet" href="style.css?v=5.4">
+  <link rel="stylesheet" href="style.css?v=5.5">
   <link rel="stylesheet" href="style-riwayat.css?v=1.1">
 </head>
 
@@ -49,6 +49,13 @@
 
         <label for="inputSampai">Sampai Tanggal</label>
         <input type="date" id="inputSampai">
+
+        <div id="wrapProyek" style="display:none;">
+          <label for="selectProyekFilter">Proyek</label>
+          <select id="selectProyekFilter" onchange="muatRiwayat()">
+            <option value="">Semua proyek</option>
+          </select>
+        </div>
 
         <div class="bulk-lembur-bar">
           <button type="button" class="btn-bulk-lembur" onclick="setRentang(7)">
@@ -97,8 +104,8 @@
     </div>
   </div>
 
-  <script src="app-core.js?v=5.4"></script>
-  <script src="app-riwayat.js?v=1.1"></script>
+  <script src="app-core.js?v=5.5"></script>
+  <script src="app-riwayat.js?v=1.2"></script>
 </body>
 
 </html>

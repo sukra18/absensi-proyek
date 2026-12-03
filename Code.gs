@@ -283,6 +283,16 @@ function handleRiwayat(auth, param) {
     });
   }
 
+  // Proyek yang boleh dilihat. Pelaksana terkunci ke proyeknya sendiri;
+  // admin boleh pilih satu proyek (param proyek) atau semua bila kosong.
+  let proyekDiminta = String(param.proyek || "").trim();
+  if (!auth.isAdmin) {
+    proyekDiminta = auth.proyekFilter || "";
+    if (!proyekDiminta) {
+      return jsonRes({ status: "error", message: "PIN tidak terhubung ke proyek mana pun." });
+    }
+  }
+
   const sheetLog = getSheet(CONFIG.SHEET_LOG);
   if (!sheetLog) {
     return jsonRes({ status: "error", message: "Sheet log tidak ditemukan." });
@@ -302,7 +312,8 @@ function handleRiwayat(auth, param) {
     if (!tgl || tgl < dari || tgl > sampai) continue;
 
     const proyek = String(logData[i][2] || "").trim(); // C
-    // Pelaksana hanya boleh melihat proyeknya sendiri
+    // Kunci proyek: pelaksana hanya proyeknya, admin hanya proyek yang dipilih
+    if (proyekDiminta && proyek !== proyekDiminta) continue;
     if (!auth.isAdmin && proyek !== auth.proyekFilter) continue;
 
     const mandor = String(logData[i][3] || "").trim(); // D
@@ -365,6 +376,8 @@ function handleRiwayat(auth, param) {
     is_admin: auth.isAdmin,
     dari,
     sampai,
+    proyek: proyekDiminta || "",
+    proyek_terkunci: auth.isAdmin ? "" : (auth.proyekFilter || ""),
     daftar_riwayat: baris,
     per_tanggal: Object.values(perTanggal).sort((a, b) => (a.tanggal < b.tanggal ? 1 : -1)),
     ringkasan: {

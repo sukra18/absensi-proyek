@@ -22,10 +22,20 @@ async function masukRiwayat() {
     currentPin = pin;
     isAdmin = !!data.is_admin;
 
-    const proyek = (data.daftar_proyek && data.daftar_proyek[0]) || {};
-    $('infoProyek').textContent = isAdmin
-      ? "Akses Admin — semua proyek"
-      : `Proyek: ${proyek.nama_proyek || data.proyek_terkunci || '-'}`;
+    daftarProyek = data.daftar_proyek || [];
+    isiSelectProyek();
+
+    const proyek = daftarProyek[0] || {};
+    if (isAdmin) {
+      $('infoProyek').textContent = "Akses Admin — pilih proyek di bawah";
+    } else {
+      // Pelaksana terkunci ke proyeknya sendiri
+      const namaProyek = proyek.nama_proyek || data.proyek_terkunci || '-';
+      $('infoProyek').textContent = `Proyek: ${namaProyek}`;
+      $('selectProyekFilter').innerHTML = `<option value="${esc(namaProyek)}">${esc(namaProyek)}</option>`;
+      $('wrapProyek').style.display = 'block';
+      $('selectProyekFilter').disabled = true;
+    }
 
     setRentang(7);
     $('pinSection').classList.add('hidden');
@@ -61,8 +71,10 @@ async function muatRiwayat() {
   btn.innerHTML = `<i class="bi bi-hourglass-split"></i> Memuat...`;
 
   try {
+    const proyekFilter = $('selectProyekFilter') ? $('selectProyekFilter').value : '';
     const data = await getApi(
-      `?pin=${encodeURIComponent(currentPin)}&mode=riwayat&dari=${dari}&sampai=${sampai}`
+      `?pin=${encodeURIComponent(currentPin)}&mode=riwayat&dari=${dari}&sampai=${sampai}` +
+      (proyekFilter ? `&proyek=${encodeURIComponent(proyekFilter)}` : '')
     );
 
     if (data.status !== "success") {
@@ -95,6 +107,16 @@ async function muatRiwayat() {
     btn.disabled = false;
     btn.innerHTML = `<i class="bi bi-search"></i> Tampilkan`;
   }
+}
+
+// Dropdown proyek: admin pilih sendiri, pelaksana terkunci
+function isiSelectProyek() {
+  if (!isAdmin) return;
+  const sel = $('selectProyekFilter');
+  sel.innerHTML = `<option value="">Semua proyek</option>` +
+    daftarProyek.map(p => `<option value="${esc(p.nama_proyek)}">${esc(p.nama_proyek)}</option>`).join('');
+  $('wrapProyek').style.display = 'block';
+  sel.disabled = false;
 }
 
 function isiSelectMandor() {
@@ -214,6 +236,7 @@ function keluarRiwayat() {
   $('alertBox').style.display = 'none';
   $('mainSection').classList.add('hidden');
   $('pinSection').classList.remove('hidden');
+  $('wrapProyek').style.display = 'none';
   $('cardRingkasan').style.display = 'none';
   $('cardFilter').style.display = 'none';
   $('cardDaftar').style.display = 'none';
