@@ -1,5 +1,8 @@
 // app-core.js - Konfig, util, auth, dan muat data master
+// Semua konstanta di paling atas: kalau ada error di bawah, nilai ini sudah terinisialisasi
+// dan tidak memicu "Cannot access X before initialization" (TDZ) yang menutupi error asli.
 const URL_GAS = "https://script.google.com/macros/s/AKfycbws5ZAyiHw5wLzjnHmuRXxYej-sLFlZ2qR9UsY6zsyQRDgdqhCWOYbSNhVBKq-hrdI/exec";
+const TIMEOUT_MS = 30000;
 const $ = id => document.getElementById(id);
 
 let currentPin = "", daftarProyek = [], semuaPekerja = [], pekerjaTampil = [], fotoBase64 = "";
@@ -86,7 +89,6 @@ function esc(s) {
 }
 
 // Helper Request API ke Google Apps Script — dengan timeout & retry
-const TIMEOUT_MS = 30000;
 
 async function fetchTimeout(url, opts = {}, timeoutMs = TIMEOUT_MS) {
   const ctrl = new AbortController();
