@@ -77,3 +77,194 @@
   font-size: var(--fs-kecil);
   color: #475569;
 }
+
+/* ===== Toggle mode tampilan ===== */
+.mode-switch {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0 14px;
+}
+
+.mode-btn {
+  flex: 1;
+  width: auto;
+  min-height: 44px;
+  padding: 8px 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: var(--fs-label);
+  font-weight: 700;
+  color: #475569;
+  background: #f8fafc;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.mode-btn:hover {
+  background: #eef2f7;
+}
+
+.mode-btn.active {
+  background: var(--primary);
+  border-color: var(--primary-dark);
+  color: #fff;
+}
+
+/* ===== Detail tanggal yang bisa dilipat ===== */
+.riwayat-hari > summary {
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+}
+
+.riwayat-hari > summary::-webkit-details-marker {
+  display: none;
+}
+
+.riwayat-hari > summary:hover {
+  background: #e2e8f0;
+}
+
+.riwayat-chev {
+  flex: 0 0 auto;
+  font-size: var(--fs-kecil);
+  color: #64748b;
+  transition: transform 0.2s ease;
+}
+
+.riwayat-hari[open] .riwayat-chev {
+  transform: rotate(180deg);
+}
+
+/* ===== Mode per pekerja: tabel rekap ===== */
+.rp-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  margin: 0 -4px;
+  padding-bottom: 4px;
+}
+
+.rp-tabel {
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--fs-kecil);
+  min-width: 100%;
+}
+
+.rp-tabel thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #f1f5f9;
+  color: #334155;
+  font-weight: 700;
+  padding: 8px 4px;
+  text-align: center;
+  white-space: nowrap;
+  border-bottom: 2px solid #cbd5e1;
+}
+
+.rp-tabel th.rp-nama,
+.rp-tabel td.rp-nama {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  background: #fff;
+  text-align: left;
+  padding: 8px 8px 8px 4px;
+  min-width: 130px;
+  max-width: 160px;
+  border-right: 2px solid #e2e8f0;
+}
+
+.rp-tabel thead th.rp-nama {
+  z-index: 4;
+  background: #f1f5f9;
+}
+
+.rp-nama span {
+  display: block;
+  font-weight: 800;
+  color: var(--text);
+  line-height: 1.25;
+}
+
+.rp-nama small {
+  display: block;
+  font-weight: 600;
+  font-size: var(--fs-kecil);
+  color: var(--muted);
+}
+
+.rp-tabel td {
+  text-align: center;
+  padding: 6px 3px;
+  border-bottom: 1px solid #eef2f7;
+  white-space: nowrap;
+}
+
+.rp-sel {
+  font-weight: 800;
+  min-width: 34px;
+}
+
+.rp-sel small {
+  display: block;
+  font-size: 9.5px;
+  font-weight: 700;
+  opacity: 0.85;
+  line-height: 1;
+}
+
+.rp-sel.badge-full {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.rp-sel.badge-half {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.rp-sel.badge-absen {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.rp-kosong {
+  color: #cbd5e1;
+}
+
+.rp-total {
+  position: sticky;
+  right: 0;
+  z-index: 2;
+  background: #f8fafc;
+  border-left: 2px solid #e2e8f0;
+  padding: 6px 8px;
+}
+
+.rp-total strong {
+  color: var(--primary);
+  font-size: var(--fs-label);
+}
+
+.rp-tabel thead th.rp-total {
+  z-index: 4;
+  background: #f1f5f9;
+}
+
+.rp-ket {
+  margin: 10px 0 0;
+  font-size: var(--fs-kecil);
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.rp-ket strong {
+  color: #334155;
+}

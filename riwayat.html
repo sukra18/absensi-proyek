@@ -10,7 +10,7 @@
   <title>Riwayat Absensi</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <link rel="stylesheet" href="style.css?v=5.5">
-  <link rel="stylesheet" href="style-riwayat.css?v=1.1">
+  <link rel="stylesheet" href="style-riwayat.css?v=1.2">
 </head>
 
 <body>
@@ -95,6 +95,14 @@
         <div class="flex-between">
           <h2 style="margin:0;">Daftar Absensi (<span id="jumlahBaris">0</span>)</h2>
         </div>
+        <div class="mode-switch">
+          <button type="button" class="mode-btn active" data-mode="tanggal" onclick="setMode('tanggal')">
+            <i class="bi bi-calendar3"></i> Per Tanggal
+          </button>
+          <button type="button" class="mode-btn" data-mode="pekerja" onclick="setMode('pekerja')">
+            <i class="bi bi-person-lines-fill"></i> Per Pekerja
+          </button>
+        </div>
         <div id="daftarRiwayat"></div>
       </div>
 
@@ -105,7 +113,7 @@
   </div>
 
   <script src="app-core.js?v=5.5"></script>
-  <script src="app-riwayat.js?v=1.2"></script>
+  <script src="app-riwayat.js?v=1.3"></script>
 </body>
 
 </html>

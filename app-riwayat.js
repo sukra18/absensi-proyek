@@ -5,6 +5,7 @@ let riwayatData = [];
 let riwayatPerTanggal = [];
 let riwayatRingkasan = null;
 let riwayatMandor = [];
+let modeTampil = "tanggal";   // "tanggal" | "pekerja"
 
 // Masuk dengan PIN lalu muat rentang default 7 hari terakhir
 async function masukRiwayat() {
@@ -174,7 +175,13 @@ function renderRiwayat() {
     return;
   }
 
-  // Kelompokkan per tanggal
+  $('daftarRiwayat').innerHTML = modeTampil === "pekerja"
+    ? renderPerPekerja(hasil)
+    : renderPerTanggal(hasil);
+}
+
+// ---- MODE 1: dikelompokkan per tanggal, dilipat ----
+function renderPerTanggal(hasil) {
   const grup = {};
   hasil.forEach(r => {
     if (!grup[r.tanggal]) grup[r.tanggal] = [];
@@ -183,20 +190,23 @@ function renderRiwayat() {
 
   const tanggalUrut = Object.keys(grup).sort().reverse();
 
-  $('daftarRiwayat').innerHTML = tanggalUrut.map(tgl => {
+  return tanggalUrut.map((tgl, idx) => {
     const [y, m, d] = tgl.split("-").map(Number);
     const labelTgl = new Date(y, m - 1, d).toLocaleDateString("id-ID", {
       weekday: "long", day: "numeric", month: "long", year: "numeric"
     });
     const items = grup[tgl];
     const hokHari = items.reduce((s, r) => s + (Number(r.status_hadir) || 0), 0);
+    // Tanggal terbaru dibuka, sisanya dilipat
+    const buka = idx === 0 || qAktif() ? " open" : "";
 
     return `
-      <div class="riwayat-hari">
-        <div class="riwayat-hari-head">
+      <details class="riwayat-hari"${buka} data-tgl="${tgl}">
+        <summary class="riwayat-hari-head">
           <strong>${esc(labelTgl)}</strong>
           <span>${items.length} pekerja &middot; ${hokHari % 1 === 0 ? hokHari : hokHari.toFixed(1)} HOK</span>
-        </div>
+          <i class="bi bi-chevron-down riwayat-chev"></i>
+        </summary>
         ${items.map(r => {
           const st = statusInfo(r.status_hadir);
           return `
@@ -215,9 +225,108 @@ function renderRiwayat() {
             ${r.catatan ? `<div class="riwayat-catatan"><i class="bi bi-chat-left-text"></i> ${esc(r.catatan)}</div>` : ''}
           </div>`;
         }).join('')}
-      </div>
+      </details>
     `;
   }).join('');
+}
+
+function qAktif() {
+  return String($('inputCari').value || "").trim() !== "";
+}
+
+// ---- MODE 2: satu baris per pekerja, kolom per tanggal ----
+function renderPerPekerja(hasil) {
+  // Kumpulkan pekerja unik + tanggal unik
+  const pekerjaMap = {};
+  const tanggalSet = new Set();
+
+  hasil.forEach(r => {
+    const key = r.id_pekerja || r.nama_pekerja;
+    if (!pekerjaMap[key]) {
+      pekerjaMap[key] = {
+        nama: r.nama_pekerja,
+        keahlian: r.keahlian,
+        mandor: r.nama_mandor,
+        perTgl: {},
+        hok: 0, lembur: 0, makan: 0, hadir: 0
+      };
+    }
+    const p = pekerjaMap[key];
+    // Bila ada >1 baris untuk pekerja+tanggal, ambil yang terakhir
+    p.perTgl[r.tanggal] = r;
+    tanggalSet.add(r.tanggal);
+  });
+
+  const pekerjaList = Object.values(pekerjaMap).sort((a, b) => a.nama.localeCompare(b.nama));
+  const tanggalUrut = [...tanggalSet].sort();
+
+  // Hitung agregat per pekerja
+  pekerjaList.forEach(p => {
+    Object.values(p.perTgl).forEach(r => {
+      const sh = Number(r.status_hadir) || 0;
+      p.hok += sh;
+      p.lembur += Number(r.jam_lembur) || 0;
+      if (r.uang_makan === 1) p.makan++;
+      if (sh > 0) p.hadir++;
+    });
+  });
+
+  const headerTgl = tanggalUrut.map(t => {
+    const [, m, d] = t.split("-").map(Number);
+    return `<th>${d}/${m}</th>`;
+  }).join('');
+
+  const baris = pekerjaList.map(p => {
+    const sel = tanggalUrut.map(t => {
+      const r = p.perTgl[t];
+      if (!r) return `<td class="rp-kosong">&middot;</td>`;
+      const st = statusInfo(r.status_hadir);
+      const extra = [
+        r.jam_lembur > 0 ? `${r.jam_lembur}j` : '',
+        r.uang_makan === 1 ? 'M' : ''
+      ].filter(Boolean).join('+');
+      return `<td class="rp-sel ${st.cls}" title="${esc(t)} — ${st.label}${extra ? ' · ' + extra : ''}">
+        ${r.status_hadir === 1 ? '1' : r.status_hadir === 0.5 ? '½' : '0'}${extra ? `<small>${extra}</small>` : ''}
+      </td>`;
+    }).join('');
+
+    return `<tr>
+      <th class="rp-nama">
+        <span>${esc(p.nama)}</span>
+        <small>${esc(p.keahlian)}${isAdmin && p.mandor ? ' · ' + esc(p.mandor) : ''}</small>
+      </th>
+      ${sel}
+      <td class="rp-total"><strong>${p.hok % 1 === 0 ? p.hok : p.hok.toFixed(1)}</strong></td>
+    </tr>`;
+  }).join('');
+
+  return `
+    <div class="rp-wrap">
+      <table class="rp-tabel">
+        <thead>
+          <tr>
+            <th class="rp-nama">Pekerja</th>
+            ${headerTgl}
+            <th class="rp-total">HOK</th>
+          </tr>
+        </thead>
+        <tbody>${baris}</tbody>
+      </table>
+    </div>
+    <p class="rp-ket">
+      <strong>1</strong> full &middot; <strong>½</strong> setengah hari &middot; <strong>0</strong> absen &middot;
+      <strong>j</strong> jam lembur &middot; <strong>M</strong> uang makan &middot; <strong>&middot;</strong> tidak ada data
+    </p>
+  `;
+}
+
+// Ganti mode tampilan: per tanggal atau per pekerja
+function setMode(mode) {
+  modeTampil = mode === "pekerja" ? "pekerja" : "tanggal";
+  document.querySelectorAll('.mode-btn').forEach(b => {
+    b.classList.toggle('active', b.getAttribute('data-mode') === modeTampil);
+  });
+  renderRiwayat();
 }
 
 function bersihkanCari() {
