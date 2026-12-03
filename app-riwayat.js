@@ -38,7 +38,8 @@ async function masukRiwayat() {
       $('selectProyekFilter').disabled = true;
     }
 
-    setRentang(7);
+    // Default: 7 hari terakhir (bisa diubah manual lewat input tanggal)
+    isiTanggalAwal(7);
     $('pinSection').classList.add('hidden');
     $('mainSection').classList.remove('hidden');
     await muatRiwayat();
@@ -50,7 +51,7 @@ async function masukRiwayat() {
 }
 
 // Isi input tanggal untuk N hari terakhir (termasuk hari ini)
-function setRentang(hari) {
+function isiTanggalAwal(hari) {
   const akhir = getTodayStr();
   const d = new Date(akhir + "T00:00:00");
   d.setDate(d.getDate() - (hari - 1));
@@ -195,7 +196,7 @@ function renderPerTanggal(hasil) {
     const labelTgl = new Date(y, m - 1, d).toLocaleDateString("id-ID", {
       weekday: "long", day: "numeric", month: "long", year: "numeric"
     });
-    const items = grup[tgl];
+    const items = grup[tgl].slice().sort(sortPekerja);
     const hokHari = items.reduce((s, r) => s + (Number(r.status_hadir) || 0), 0);
     // Tanggal terbaru dibuka, sisanya dilipat
     const buka = idx === 0 || qAktif() ? " open" : "";
@@ -257,7 +258,7 @@ function renderPerPekerja(hasil) {
     tanggalSet.add(r.tanggal);
   });
 
-  const pekerjaList = Object.values(pekerjaMap).sort((a, b) => a.nama.localeCompare(b.nama));
+  const pekerjaList = Object.values(pekerjaMap).sort(sortPekerja);
   const tanggalUrut = [...tanggalSet].sort();
 
   // Hitung agregat per pekerja
