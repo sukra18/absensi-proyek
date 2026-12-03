@@ -1027,3 +1027,39 @@ dialog::backdrop {
     gap: 6px;
   }
 }
+
+/* ===== Header kartu: judul + tombol aksi ===== */
+.card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 0;
+}
+
+.card-head h1 {
+  margin: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 20px;
+  line-height: 1.25;
+}
+
+.head-actions {
+  display: flex;
+  gap: 6px;
+  flex: 0 0 auto;
+  align-items: center;
+}
+
+.head-actions .btn-logout {
+  min-height: 36px;
+  padding: 4px 10px;
+  font-size: 12px;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.head-actions .btn-logout i {
+  font-size: 13px;
+}

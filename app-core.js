@@ -195,6 +195,8 @@ async function verifikasiPin() {
     if (data.status !== "success") return notif(data.message || "PIN salah.", false);
 
     currentPin = pin;
+    // PIN disimpan per sesi tab agar halaman riwayat tidak minta PIN lagi
+    try { sessionStorage.setItem("absensi_pin", pin); } catch (e) {}
     daftarProyek = data.daftar_proyek || [];
     semuaPekerja = (data.daftar_pekerja || []).map(p => {
       const sh = p.status_hadir !== undefined ? p.status_hadir : 1;
@@ -303,6 +305,7 @@ async function onTanggalChange() {
 function logout() {
   if (confirm("Apakah Anda yakin ingin keluar dari form absensi?")) {
     currentPin = "";
+    try { sessionStorage.removeItem("absensi_pin"); } catch (e) {}
     daftarProyek = [];
     semuaPekerja = [];
     pekerjaTampil = [];
@@ -319,3 +322,14 @@ function logout() {
 // Inisialisasi: indikator sinyal & penjaga keluar
 pasangIndikatorSinyal();
 pasangPenjagaKeluar();
+
+// Auto masuk bila PIN sudah tersimpan di sesi tab ini
+window.addEventListener("load", () => {
+  // Hanya halaman absensi (punya selectProyek), bukan riwayat.html
+  if (!$("inputPin") || !$("selectProyek")) return;
+  let pin = "";
+  try { pin = sessionStorage.getItem("absensi_pin") || ""; } catch (e) {}
+  if (!pin) return;
+  $("inputPin").value = pin;
+  verifikasiPin();
+});

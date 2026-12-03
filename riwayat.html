@@ -9,7 +9,7 @@
   <meta http-equiv="Expires" content="0">
   <title>Riwayat Absensi</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-  <link rel="stylesheet" href="style.css?v=5.7">
+  <link rel="stylesheet" href="style.css?v=5.9">
   <link rel="stylesheet" href="style-riwayat.css?v=1.2">
 </head>
 
@@ -36,11 +36,16 @@
     <div id="mainSection" class="hidden">
 
       <div class="card animate-in">
-        <div class="flex-between" style="margin-bottom:0;">
+        <div class="card-head">
           <h1>Riwayat Absensi</h1>
-          <button type="button" class="btn-logout" onclick="keluarRiwayat()" title="Keluar / Ganti PIN" aria-label="Keluar / Ganti PIN">
-            <i class="bi bi-box-arrow-right"></i> Keluar
-          </button>
+          <div class="head-actions">
+            <a href="index.html" class="btn-logout" style="text-decoration:none;" title="Kembali ke form absensi" aria-label="Kembali ke form absensi">
+              <i class="bi bi-pencil-square"></i> Absensi
+            </a>
+            <button type="button" class="btn-logout" onclick="keluarRiwayat()" title="Keluar / Ganti PIN" aria-label="Keluar / Ganti PIN">
+              <i class="bi bi-box-arrow-right"></i> Keluar
+            </button>
+          </div>
         </div>
         <p id="infoProyek" style="margin:4px 0 14px; font-weight:700; color:var(--primary);"></p>
 
@@ -103,8 +108,8 @@
     </div>
   </div>
 
-  <script src="app-core.js?v=5.7"></script>
-  <script src="app-riwayat.js?v=1.8"></script>
+  <script src="app-core.js?v=5.9"></script>
+  <script src="app-riwayat.js?v=2.0"></script>
 </body>
 
 </html>

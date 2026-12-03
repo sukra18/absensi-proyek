@@ -21,6 +21,7 @@ async function masukRiwayat() {
     if (data.status !== "success") return notif(data.message || "PIN salah.", false);
 
     currentPin = pin;
+    try { sessionStorage.setItem("absensi_pin", pin); } catch (e) {}
     isAdmin = !!data.is_admin;
 
     daftarProyek = data.daftar_proyek || [];
@@ -333,6 +334,7 @@ function bersihkanCari() {
 function keluarRiwayat() {
   if (!confirm("Keluar dari halaman riwayat?")) return;
   currentPin = "";
+  try { sessionStorage.removeItem("absensi_pin"); } catch (e) {}
   riwayatData = [];
   riwayatPerTanggal = [];
   riwayatRingkasan = null;
@@ -346,3 +348,12 @@ function keluarRiwayat() {
   $('cardDaftar').style.display = 'none';
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
+
+// Auto masuk bila PIN sudah tersimpan di sesi tab ini
+window.addEventListener("load", () => {
+  let pin = "";
+  try { pin = sessionStorage.getItem("absensi_pin") || ""; } catch (e) {}
+  if (!pin) return;
+  $("inputPin").value = pin;
+  masukRiwayat();
+});
