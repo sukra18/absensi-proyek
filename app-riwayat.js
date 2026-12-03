@@ -132,7 +132,6 @@ function isiSelectMandor() {
 function renderRingkasan() {
   const r = riwayatRingkasan;
   if (!r) return;
-  const hok = r.total_hok % 1 === 0 ? r.total_hok : r.total_hok.toFixed(1);
 
   $('isiRingkasan').innerHTML = `
     <div class="konfirmasi-info">
@@ -140,11 +139,6 @@ function renderRingkasan() {
       <div class="konfirmasi-row"><span>Pekerja Unik</span><strong>${r.jumlah_pekerja} orang</strong></div>
       <div class="konfirmasi-row"><span>Mandor</span><strong>${r.jumlah_mandor}</strong></div>
       ${isAdmin ? `<div class="konfirmasi-row"><span>Proyek</span><strong>${r.jumlah_proyek}</strong></div>` : ''}
-    </div>
-    <div class="konfirmasi-info">
-      <div class="konfirmasi-row"><span>Total HOK</span><strong>${hok}</strong></div>
-      <div class="konfirmasi-row"><span>Total Lembur</span><span>${r.total_lembur > 0 ? r.total_lembur + ' jam' : '-'}</span></div>
-      <div class="konfirmasi-row"><span>Uang Makan</span><span>${r.total_makan > 0 ? r.total_makan + ' orang' : '-'}</span></div>
     </div>
   `;
 }
