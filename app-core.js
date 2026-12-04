@@ -181,6 +181,20 @@ function pasangPenjagaKeluar() {
   });
 }
 
+// Sembunyikan kartu "Memuat data…" penutup kedip layar PIN
+function gagalSesiLoading() {
+  tutupSesiLoading();
+  try { sessionStorage.removeItem("absensi_pin"); } catch (e) {}
+  document.documentElement.classList.remove("sesi-ada");
+  const ps = $("pinSection");
+  if (ps) ps.classList.remove("hidden");
+}
+
+function tutupSesiLoading() {
+  const el = $("sesiLoading");
+  if (el) el.style.display = "none";
+}
+
 // 1. Verifikasi PIN & Muat Data Master
 async function verifikasiPin() {
   $('alertBox').style.display = 'none';
@@ -192,8 +206,12 @@ async function verifikasiPin() {
 
   try {
     const data = await getApi(`?pin=${encodeURIComponent(pin)}`);
-    if (data.status !== "success") return notif(data.message || "PIN salah.", false);
+    if (data.status !== "success") {
+      gagalSesiLoading();
+      return notif(data.message || "PIN salah.", false);
+    }
 
+    tutupSesiLoading();
     currentPin = pin;
     // PIN disimpan per sesi tab agar halaman riwayat tidak minta PIN lagi
     try { sessionStorage.setItem("absensi_pin", pin); } catch (e) {}
@@ -306,6 +324,8 @@ function logout() {
   if (confirm("Apakah Anda yakin ingin keluar dari form absensi?")) {
     currentPin = "";
     try { sessionStorage.removeItem("absensi_pin"); } catch (e) {}
+    document.documentElement.classList.remove("sesi-ada");
+    tutupSesiLoading();
     daftarProyek = [];
     semuaPekerja = [];
     pekerjaTampil = [];

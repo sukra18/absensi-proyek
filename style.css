@@ -1085,3 +1085,12 @@ dialog::backdrop {
   width: 13px;
   height: 13px;
 }
+
+/* Cegah kedip layar PIN saat sesi masih ada */
+html:not(.sesi-ada) #sesiLoading {
+  display: none;
+}
+
+html.sesi-ada #pinSection {
+  display: none;
+}

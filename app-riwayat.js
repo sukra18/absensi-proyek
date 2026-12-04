@@ -18,8 +18,12 @@ async function masukRiwayat() {
 
   try {
     const data = await getApi(`?pin=${encodeURIComponent(pin)}`);
-    if (data.status !== "success") return notif(data.message || "PIN salah.", false);
+    if (data.status !== "success") {
+      gagalSesiLoading();
+      return notif(data.message || "PIN salah.", false);
+    }
 
+    tutupSesiLoading();
     currentPin = pin;
     try { sessionStorage.setItem("absensi_pin", pin); } catch (e) {}
     isAdmin = !!data.is_admin;
@@ -45,6 +49,7 @@ async function masukRiwayat() {
     $('mainSection').classList.remove('hidden');
     await muatRiwayat();
   } catch (err) {
+    gagalSesiLoading();
     notif(`Gagal masuk: ${err.message || 'gangguan sinyal'}.`, false);
   } finally {
     btn.disabled = false; btn.textContent = "Masuk";
@@ -340,6 +345,7 @@ function keluarRiwayat() {
   if (!confirm("Keluar dari halaman riwayat?")) return;
   currentPin = "";
   try { sessionStorage.removeItem("absensi_pin"); } catch (e) {}
+  document.documentElement.classList.remove("sesi-ada");
   riwayatData = [];
   riwayatPerTanggal = [];
   riwayatRingkasan = null;
