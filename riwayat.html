@@ -12,9 +12,13 @@
   <link rel="stylesheet" href="style.css?v=6.2">
   <link rel="stylesheet" href="style-riwayat.css?v=1.2">
   <script>
-    // Cegah kedip layar PIN: sembunyikan sebelum halaman digambar bila sesi masih ada
+    // Sesi dibuka di halaman absensi. Tanpa sesi -> ke sana; dengan sesi -> cegah kedip.
     try {
-      if (sessionStorage.getItem("absensi_pin")) document.documentElement.classList.add("sesi-ada");
+      if (sessionStorage.getItem("absensi_pin")) {
+        document.documentElement.classList.add("sesi-ada");
+      } else {
+        location.replace("index.html");
+      }
     } catch (e) {}
   </script>
 </head>
@@ -28,20 +32,6 @@
       <p style="margin:0; text-align:center; color:#4b5563;">Memuat data…</p>
     </div>
 
-    <!-- PIN LOGIN -->
-    <div id="pinSection" class="card animate-in">
-      <h1>Riwayat Absensi</h1>
-      <p style="margin: 4px 0 16px; color:#4b5563;">Masukkan PIN Proyek untuk melihat riwayat absensi.</p>
-      <label for="inputPin">PIN Proyek</label>
-      <div class="pin-wrapper">
-        <input type="password" id="inputPin" inputmode="numeric" placeholder="Contoh: 1234" maxlength="6">
-        <button type="button" id="btnLihatPin" class="pin-eye" onclick="togglePin()" aria-label="Tampilkan PIN" title="Tampilkan PIN">
-          <i class="bi bi-eye"></i>
-        </button>
-      </div>
-      <button id="btnMasuk" class="btn-primary" onclick="masukRiwayat()">Masuk</button>
-    </div>
-
     <!-- HALAMAN RIWAYAT -->
     <div id="mainSection" class="hidden">
 
@@ -52,7 +42,7 @@
             <a href="index.html" class="btn-logout" style="text-decoration:none;" title="Kembali ke form absensi" aria-label="Kembali ke form absensi">
               <i class="bi bi-pencil-square"></i> Absensi
             </a>
-            <button type="button" class="btn-logout" onclick="keluarRiwayat()" title="Keluar / Ganti PIN" aria-label="Keluar / Ganti PIN">
+            <button type="button" class="btn-logout" onclick="keluarRiwayat()" title="Keluar ke halaman absensi" aria-label="Keluar ke halaman absensi">
               <span class="icon-signout" aria-hidden="true"></span> Keluar
             </button>
           </div>
@@ -118,8 +108,8 @@
     </div>
   </div>
 
-  <script src="app-core.js?v=6.2"></script>
-  <script src="app-riwayat.js?v=2.2"></script>
+  <script src="app-core.js?v=6.3"></script>
+  <script src="app-riwayat.js?v=2.3"></script>
 </body>
 
 </html>

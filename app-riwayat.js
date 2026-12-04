@@ -1,5 +1,5 @@
 // app-riwayat.js — Halaman riwayat absensi (read-only)
-// Bergantung pada app-core.js: $, esc, notif, togglePin, getTodayStr, fetchTimeout, getApi, URL_GAS
+// Bergantung pada app-core.js: $, esc, notif, getTodayStr, fetchTimeout, getApi, URL_GAS
 
 let riwayatData = [];
 let riwayatPerTanggal = [];
@@ -7,71 +7,19 @@ let riwayatRingkasan = null;
 let riwayatMandor = [];
 let modeTampil = "tanggal";   // "tanggal" | "pekerja"
 
-// Masuk dengan PIN lalu muat rentang default 7 hari terakhir
-async function masukRiwayat() {
+// Mulai halaman riwayat: PIN sudah diverifikasi di halaman absensi
+async function mulaiRiwayat() {
   $('alertBox').style.display = 'none';
-  const pin = $('inputPin').value.trim();
-  if (!pin) return notif("Masukkan PIN Proyek terlebih dahulu.", false);
-
-  const btn = $('btnMasuk');
-  btn.disabled = true; btn.textContent = "Memuat...";
-
   try {
-    const data = await getApi(`?pin=${encodeURIComponent(pin)}`);
-    if (data.status !== "success") {
-      gagalSesiLoading();
-      return notif(data.message || "PIN salah.", false);
-    }
-
-    tutupSesiLoading();
-    currentPin = pin;
-    try { sessionStorage.setItem("absensi_pin", pin); } catch (e) {}
-    isAdmin = !!data.is_admin;
-
-    daftarProyek = data.daftar_proyek || [];
-    isiSelectProyek();
-
-    const proyek = daftarProyek[0] || {};
-    if (isAdmin) {
-      $('infoProyek').textContent = "Akses Admin — pilih proyek di bawah";
-    } else {
-      // Pelaksana terkunci ke proyeknya sendiri
-      const namaProyek = proyek.nama_proyek || data.proyek_terkunci || '-';
-      $('infoProyek').textContent = `Proyek: ${namaProyek}`;
-      $('selectProyekFilter').innerHTML = `<option value="${esc(namaProyek)}">${esc(namaProyek)}</option>`;
-      $('wrapProyek').style.display = 'block';
-      $('selectProyekFilter').disabled = true;
-    }
-
-    // Default: 7 hari terakhir (bisa diubah manual lewat input tanggal)
     isiMingguIni();
-    $('pinSection').classList.add('hidden');
     $('mainSection').classList.remove('hidden');
     await muatRiwayat();
   } catch (err) {
     gagalSesiLoading();
-    notif(`Gagal masuk: ${err.message || 'gangguan sinyal'}.`, false);
-  } finally {
-    btn.disabled = false; btn.textContent = "Masuk";
+    notif(`Gagal memuat: ${err.message || 'gangguan sinyal'}.`, false);
   }
 }
 
-// Isi input tanggal untuk minggu berjalan: Minggu s/d Sabtu
-// (tetap bisa diubah manual oleh pengguna)
-function isiMingguIni() {
-  const t = getTodayStr();
-  const d = new Date(t + "T00:00:00");
-  const minggu = new Date(d); // hari Minggu = hari pertama
-  minggu.setDate(d.getDate() - d.getDay());
-  const sabtu = new Date(minggu);
-  sabtu.setDate(minggu.getDate() + 6);
-  const fmt = (x) =>
-    `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
-  $('inputDari').value = fmt(minggu);
-  $('inputSampai').value = fmt(sabtu);
-}
-
-// Ambil data riwayat dari server
 async function muatRiwayat() {
   const dari = $('inputDari').value;
   const sampai = $('inputSampai').value;
@@ -342,29 +290,16 @@ function bersihkanCari() {
 }
 
 function keluarRiwayat() {
-  if (!confirm("Keluar dari halaman riwayat?")) return;
-  currentPin = "";
+  if (!confirm("Keluar ke halaman absensi?")) return;
   try { sessionStorage.removeItem("absensi_pin"); } catch (e) {}
-  document.documentElement.classList.remove("sesi-ada");
-  riwayatData = [];
-  riwayatPerTanggal = [];
-  riwayatRingkasan = null;
-  $('inputPin').value = "";
-  $('alertBox').style.display = 'none';
-  $('mainSection').classList.add('hidden');
-  $('pinSection').classList.remove('hidden');
-  $('wrapProyek').style.display = 'none';
-  $('cardRingkasan').style.display = 'none';
-  $('cardFilter').style.display = 'none';
-  $('cardDaftar').style.display = 'none';
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  location.href = "index.html";
 }
 
 // Auto masuk bila PIN sudah tersimpan di sesi tab ini
 window.addEventListener("load", () => {
   let pin = "";
   try { pin = sessionStorage.getItem("absensi_pin") || ""; } catch (e) {}
-  if (!pin) return;
-  $("inputPin").value = pin;
-  masukRiwayat();
+  if (!pin) return location.replace("index.html");
+  currentPin = pin;
+  mulaiRiwayat();
 });

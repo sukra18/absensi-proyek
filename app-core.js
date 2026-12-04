@@ -187,7 +187,9 @@ function gagalSesiLoading() {
   try { sessionStorage.removeItem("absensi_pin"); } catch (e) {}
   document.documentElement.classList.remove("sesi-ada");
   const ps = $("pinSection");
+  // riwayat.html tak punya layar PIN sendiri -> kembali ke login absensi
   if (ps) ps.classList.remove("hidden");
+  else if (!location.pathname.endsWith("index.html")) location.replace("index.html");
 }
 
 function tutupSesiLoading() {
