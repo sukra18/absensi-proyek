@@ -20,6 +20,21 @@ async function mulaiRiwayat() {
   }
 }
 
+// Default rentang: minggu berjalan, Minggu sampai Sabtu
+// (tetap bisa diubah manual oleh pengguna)
+function isiMingguIni() {
+  const t = getTodayStr();
+  const d = new Date(t + "T00:00:00");
+  const minggu = new Date(d); // hari Minggu = hari pertama
+  minggu.setDate(d.getDate() - d.getDay());
+  const sabtu = new Date(minggu);
+  sabtu.setDate(minggu.getDate() + 6);
+  const fmt = (x) =>
+    `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
+  $('inputDari').value = fmt(minggu);
+  $('inputSampai').value = fmt(sabtu);
+}
+
 async function muatRiwayat() {
   const dari = $('inputDari').value;
   const sampai = $('inputSampai').value;
