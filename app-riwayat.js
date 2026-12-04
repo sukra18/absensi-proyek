@@ -13,6 +13,7 @@ async function mulaiRiwayat() {
   try {
     isiMingguIni();
     $('mainSection').classList.remove('hidden');
+    tutupSesiLoading();
     await muatRiwayat();
   } catch (err) {
     gagalSesiLoading();
