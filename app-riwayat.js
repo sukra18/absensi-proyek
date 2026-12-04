@@ -40,7 +40,7 @@ async function masukRiwayat() {
     }
 
     // Default: 7 hari terakhir (bisa diubah manual lewat input tanggal)
-    isiTanggalAwal(7);
+    isiMingguIni();
     $('pinSection').classList.add('hidden');
     $('mainSection').classList.remove('hidden');
     await muatRiwayat();
@@ -51,14 +51,19 @@ async function masukRiwayat() {
   }
 }
 
-// Isi input tanggal untuk N hari terakhir (termasuk hari ini)
-function isiTanggalAwal(hari) {
-  const akhir = getTodayStr();
-  const d = new Date(akhir + "T00:00:00");
-  d.setDate(d.getDate() - (hari - 1));
-  const awal = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  $('inputDari').value = awal;
-  $('inputSampai').value = akhir;
+// Isi input tanggal untuk minggu berjalan: Minggu s/d Sabtu
+// (tetap bisa diubah manual oleh pengguna)
+function isiMingguIni() {
+  const t = getTodayStr();
+  const d = new Date(t + "T00:00:00");
+  const minggu = new Date(d); // hari Minggu = hari pertama
+  minggu.setDate(d.getDate() - d.getDay());
+  const sabtu = new Date(minggu);
+  sabtu.setDate(minggu.getDate() + 6);
+  const fmt = (x) =>
+    `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
+  $('inputDari').value = fmt(minggu);
+  $('inputSampai').value = fmt(sabtu);
 }
 
 // Ambil data riwayat dari server
