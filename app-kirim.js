@@ -242,9 +242,17 @@ function bukaModal(mandorMode) {
   $('labelNama').textContent = mandorMode ? "Nama Mandor" : "Nama Lengkap";
   $('inputNamaBaru').placeholder = mandorMode ? "Contoh: Mandor Joko" : "Contoh: Slamet Riyadi";
   $('wrapperKeahlian').style.display = mandorMode ? 'none' : 'block';
-  // Dropdown bidang hanya untuk admin (pelaksana terkunci ke bidang PIN-nya)
+  // Bidang: admin selalu bisa pilih (termasuk saat tambah mandor),
+  // default mengikuti filter bidang yang sedang aktif.
   const wrapBidang = $('wrapperBidang');
-  if (wrapBidang) wrapBidang.style.display = (isAdmin && !mandorMode) ? 'block' : 'none';
+  if (wrapBidang) {
+    wrapBidang.style.display = isAdmin ? 'block' : 'none';
+    if (isAdmin) {
+      const filterAktif = $('selectFilterBidang') ? $('selectFilterBidang').value : "";
+      const selBidang = $('selectBidang');
+      if (selBidang) selBidang.value = filterAktif || "Sipil";
+    }
+  }
   $('inputNamaBaru').value = "";
 
   $('modalPekerja').showModal();
