@@ -231,6 +231,23 @@ async function muatUlangDariServer() {
   }
 }
 
+// Keahlian/Jabatan per bidang. Sipil pakai daftar lama, ME cukup 3.
+const KEAHLIAN_BIDANG = {
+  Sipil: ["Kepala Tukang", "Tukang Batu", "Tukang Besi", "Tukang Kayu", "Tukang Plafon", "Tukang Cat", "Kenek", "Mandor"],
+  ME: ["Mandor", "Tukang", "Kuli"]
+};
+
+function isiSelectKeahlian(bidang) {
+  const sel = $('selectKeahlian');
+  if (!sel) return;
+  const daftar = KEAHLIAN_BIDANG[bidang] || KEAHLIAN_BIDANG.Sipil;
+  const nilaiLama = sel.value;
+  sel.innerHTML = daftar.map(k => `<option value="${esc(k)}">${esc(k)}</option>`).join('');
+  // Jangan jatuh ke "Mandor"/"Kepala Tukang" saat bidang berganti.
+  const cadangan = daftar.find(k => /^Tukang /.test(k)) || daftar.find(k => k !== "Mandor") || daftar[0];
+  sel.value = daftar.includes(nilaiLama) ? nilaiLama : cadangan;
+}
+
 // 6. Modal Tambah Mandor / Pekerja
 function bukaModal(mandorMode) {
   isTambahMandor = mandorMode;
@@ -251,6 +268,10 @@ function bukaModal(mandorMode) {
       const filterAktif = $('selectFilterBidang') ? $('selectFilterBidang').value : "";
       const selBidang = $('selectBidang');
       if (selBidang) selBidang.value = filterAktif || "Sipil";
+      isiSelectKeahlian(selBidang ? selBidang.value : "Sipil");
+    } else {
+      // Pelaksana: keahlian mengikuti bidang PIN-nya
+      isiSelectKeahlian(bidangAkses || "Sipil");
     }
   }
   $('inputNamaBaru').value = "";

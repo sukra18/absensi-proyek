@@ -9,6 +9,7 @@ let currentPin = "", daftarProyek = [], semuaPekerja = [], pekerjaTampil = [], f
 let isTambahMandor = false;
 let operatorPerMandor = {};
 let isAdmin = false;
+let bidangAkses = "";   // "Sipil" | "ME" untuk pelaksana, kosong untuk admin
 
 // Tanggal default = hari ini (WIB) — pakai tanggal lokal, jangan toISOString (UTC)
 function getTodayStr() {
@@ -44,7 +45,7 @@ function getBobotKeahlian(keahlian) {
   if (k === 'mandor') return 1;
   if (k === 'kepala tukang') return 2;
   if (k.startsWith('tukang')) return 3;
-  if (k === 'kenek') return 4;
+  if (k === 'kenek' || k === 'kuli') return 4;
   return 5;
 }
 
@@ -239,6 +240,7 @@ async function verifikasiPin() {
     });
 
     operatorPerMandor = data.operator_per_mandor || {};
+    bidangAkses = data.bidang_terkunci || "";
     isAdmin = Boolean(data.is_admin || pin === "9281");
     $('selectProyek').innerHTML = daftarProyek.map(p => `<option value="${esc(p.nama_proyek)}">${esc(p.nama_proyek)}</option>`).join('');
 

@@ -267,6 +267,7 @@ function doGet(e) {
       status: "success",
       is_admin: auth.isAdmin,
       proyek_terkunci: auth.proyekFilter || "",
+      bidang_terkunci: auth.bidangFilter || "",
       daftar_proyek: daftarProyek,
       daftar_pekerja: pekerjaAktif,
       operator_per_mandor: operatorPerMandor,
@@ -523,7 +524,12 @@ function handleTambahPekerja(payload, auth) {
     const bidangInput = auth && !auth.isAdmin
       ? (auth.bidangFilter || "Sipil")
       : normalizeBidang(payload.bidang);
-    const isMandor = keahlianInput.indexOf("Mandor") === 0;
+    // Keahlian ME dibatasi: Mandor / Tukang / Kuli. Sipil pakai daftar bebasnya.
+    const KEAHLIAN_ME = ["Mandor", "Tukang", "Kuli"];
+    const keahlianFinal = bidangInput === "ME" && KEAHLIAN_ME.indexOf(keahlianInput) < 0
+      ? "Tukang"
+      : keahlianInput;
+    const isMandor = keahlianFinal.indexOf("Mandor") === 0;
 
     // Standarisasi: Pastikan Kolom E (Nama_Mandor) selalu diawali "Mandor "
     let mandor = mandorInput;
@@ -540,7 +546,7 @@ function handleTambahPekerja(payload, auth) {
     const newRow = [
       newId,
       namaPekerja,
-      keahlianInput,
+      keahlianFinal,
       proyekInput,
       mandor,
       "Aktif",
@@ -574,7 +580,7 @@ function handleTambahPekerja(payload, auth) {
     }
 
     // Jika pekerja adalah Mandor, otomatis catat namanya ke daftar referensi Master_Proyek Kolom F
-    if (keahlianInput === "Mandor" || isMandor) {
+    if (isMandor) {
       try {
         const sheetProyek = getSheet(CONFIG.SHEET_PROYEK);
         if (sheetProyek) {
@@ -603,7 +609,7 @@ function handleTambahPekerja(payload, auth) {
       pekerja: {
         id_pekerja: newId,
         nama_pekerja: payload.nama_pekerja,
-        keahlian: payload.keahlian,
+        keahlian: keahlianFinal,
         bidang: bidangInput,
         proyek_default: payload.proyek_default || "",
         nama_mandor: mandor,
