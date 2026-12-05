@@ -20,6 +20,22 @@ const getSheet = (name) =>
   SpreadsheetApp.getActiveSpreadsheet().getSheetByName(name);
 
 /**
+ * Normalisasi nama bidang: "me" / "M/E" / "mekanikal elektrikal" -> "ME"
+ */
+function normalizeBidang(val) {
+  const s = String(val || "").trim().toUpperCase();
+  if (!s) return "Sipil";
+  if (/^M[\s\/\-.]*E$/.test(s) || s.indexOf("MEKANIKAL") === 0) return "ME";
+  return "Sipil";
+}
+
+// Cocokkan pekerja dengan bidang akses: bidang kosong (admin) = semua
+function cocokBidang(pekerjaBidang, aksesBidang) {
+  if (!aksesBidang) return true;
+  return normalizeBidang(pekerjaBidang) === normalizeBidang(aksesBidang);
+}
+
+/**
  * Helper Verifikasi PIN (Mendukung PIN Khusus Per Proyek di Tab Master_Proyek & PIN Master Admin)
  * Dilengkapi Rate Limiting berbasis CacheService untuk Mencegah Brute Force PIN
  */
@@ -58,9 +74,12 @@ function verifikasiAksesPin(pinInput) {
 
     // Cari kolom "PIN_Proyek" atau default ke kolom D (index 3)
     let pinColIdx = 3;
+    let bidangColIdx = 4;
     if (headerRow >= 0) {
       const idx = dataP[headerRow].findIndex((c) => /pin/i.test(String(c)));
       if (idx >= 0) pinColIdx = idx;
+      const idxB = dataP[headerRow].findIndex((c) => /bidang/i.test(String(c)));
+      if (idxB >= 0) bidangColIdx = idxB;
     }
 
     for (let i = startIdx; i < dataP.length; i++) {
@@ -69,6 +88,7 @@ function verifikasiAksesPin(pinInput) {
       const pelaksana = String(row[1] || "").trim();
       const status = String(row[2] || "").trim();
       const pinProyek = String(row[pinColIdx] || "").trim();
+      const bidang = normalizeBidang(row[bidangColIdx]);
 
       if (nama && pinProyek && pinProyek === pin) {
         if (status.toLowerCase() === "nonaktif") {
@@ -82,6 +102,7 @@ function verifikasiAksesPin(pinInput) {
           valid: true,
           isAdmin: false,
           proyekFilter: nama,
+          bidangFilter: bidang,
           pelaksana: pelaksana || "-",
         };
       }
@@ -151,6 +172,8 @@ function doGet(e) {
             String(v || "").trim()
           );
           if (nama && (status.toLowerCase() === "aktif" || !status)) {
+            // Satu proyek bisa punya >1 baris (Sipil & ME) — cukup tampil sekali
+            if (proyekSet.has(nama)) continue;
             daftarProyek.push({
               nama_proyek: nama,
               pelaksana_lapangan: pelaksana || "-",
@@ -207,12 +230,15 @@ function doGet(e) {
     const pekerjaAktif = [];
 
     for (let i = 1; i < dataM.length; i++) {
-      const [id, nama, keahlian, proyek, mandor, status] = dataM[i].map((v) =>
+      const [id, nama, keahlian, proyek, mandor, status, , , , bidangRaw] = dataM[i].map((v) =>
         String(v || "").trim()
       );
+      const bidang = normalizeBidang(bidangRaw);
 
       // Filter ketat: jika pelaksana, abaikan total seluruh pekerja proyek lain
       if (!auth.isAdmin && proyek !== auth.proyekFilter) continue;
+      // Filter bidang: mandor Sipil tidak boleh melihat pekerja ME (dan sebaliknya)
+      if (!cocokBidang(bidang, auth.bidangFilter)) continue;
 
       if (auth.isAdmin && proyek && !proyekSet.has(proyek)) {
         daftarProyek.push({ nama_proyek: proyek, pelaksana_lapangan: "-" });
@@ -225,6 +251,7 @@ function doGet(e) {
           id_pekerja: id,
           nama_pekerja: nama,
           keahlian,
+          bidang,
           proyek_default: proyek,
           nama_mandor: mandor,
           sudah_absen: !!infoAbsen,
@@ -299,6 +326,20 @@ function handleRiwayat(auth, param) {
   }
 
   const logData = sheetLog.getDataRange().getValues();
+
+  // Bidang pekerja diambil dari Master_Pekerja (log tidak menyimpan bidang)
+  const bidangPerId = {};
+  if (auth.bidangFilter) {
+    const sheetMaster = getSheet(CONFIG.SHEET_MASTER);
+    if (sheetMaster) {
+      const dataM = sheetMaster.getDataRange().getValues();
+      for (let i = 1; i < dataM.length; i++) {
+        const id = String(dataM[i][0] || "").trim();
+        if (id) bidangPerId[id] = normalizeBidang(dataM[i][9]);
+      }
+    }
+  }
+
   const baris = [];
   const proyekSet = new Set();
   const mandorSet = new Set();
@@ -318,6 +359,8 @@ function handleRiwayat(auth, param) {
 
     const mandor = String(logData[i][3] || "").trim(); // D
     const idPekerja = String(logData[i][5] || "").trim(); // F
+    // Bidang: PIN Sipil tidak melihat baris ME, dan seterusnya
+    if (!cocokBidang(bidangPerId[idPekerja], auth.bidangFilter)) continue;
     const namaPekerja = String(logData[i][6] || "").trim(); // G
     const keahlian = String(logData[i][7] || "").trim(); // H
     const statusHadir = Number(logData[i][8]) || 0; // I
@@ -427,8 +470,8 @@ function doPost(e) {
     }
 
     if (payload.action === "tambah_pekerja")
-      return handleTambahPekerja(payload);
-    if (payload.action === "kirim_absensi") return handleKirimAbsensi(payload);
+      return handleTambahPekerja(payload, auth);
+    if (payload.action === "kirim_absensi") return handleKirimAbsensi(payload, auth);
     return jsonRes({ status: "error", message: "Aksi tidak dikenali." });
   } catch (err) {
     return jsonRes({
@@ -441,7 +484,7 @@ function doPost(e) {
 /**
  * TAMBAH PEKERJA BARU (Ke Tab Master_Pekerja)
  */
-function handleTambahPekerja(payload) {
+function handleTambahPekerja(payload, auth) {
   const namaPekerja = sanitizeText(payload.nama_pekerja);
   if (!namaPekerja)
     return jsonRes({ status: "error", message: "Nama pekerja wajib diisi." });
@@ -476,7 +519,11 @@ function handleTambahPekerja(payload) {
     const mandorInput = sanitizeText(payload.nama_mandor);
     const keahlianInput = sanitizeText(payload.keahlian);
     const proyekInput = sanitizeText(payload.proyek_default);
-    const isMandor = keahlianInput === "Mandor";
+    // Bidang: pelaksana selalu terikat bidang PIN-nya, admin boleh pilih
+    const bidangInput = auth && !auth.isAdmin
+      ? (auth.bidangFilter || "Sipil")
+      : normalizeBidang(payload.bidang);
+    const isMandor = keahlianInput.indexOf("Mandor") === 0;
 
     // Standarisasi: Pastikan Kolom E (Nama_Mandor) selalu diawali "Mandor "
     let mandor = mandorInput;
@@ -500,14 +547,15 @@ function handleTambahPekerja(payload) {
       upah,
       lembur,
       makan,
+      bidangInput,
     ];
 
     if (targetRow > sheet.getMaxRows())
       sheet.insertRowAfter(sheet.getMaxRows());
     if (lastRow >= 1) {
       try {
-        const prevRange = sheet.getRange(lastRow, 1, 1, 9);
-        const targetRange = sheet.getRange(targetRow, 1, 1, 9);
+        const prevRange = sheet.getRange(lastRow, 1, 1, 10);
+        const targetRange = sheet.getRange(targetRow, 1, 1, 10);
         // Salin format tampilan (border, font, warna) tanpa menimpa aturan validasi data
         prevRange.copyTo(
           targetRange,
@@ -518,11 +566,11 @@ function handleTambahPekerja(payload) {
     }
 
     try {
-      sheet.getRange(targetRow, 1, 1, 9).setValues([newRow]);
+      sheet.getRange(targetRow, 1, 1, 10).setValues([newRow]);
     } catch (errWrite) {
       // Fallback aman jika sheet disetel tolak masukan ketat
-      sheet.getRange(targetRow, 1, 1, 9).clearDataValidations();
-      sheet.getRange(targetRow, 1, 1, 9).setValues([newRow]);
+      sheet.getRange(targetRow, 1, 1, 10).clearDataValidations();
+      sheet.getRange(targetRow, 1, 1, 10).setValues([newRow]);
     }
 
     // Jika pekerja adalah Mandor, otomatis catat namanya ke daftar referensi Master_Proyek Kolom F
@@ -556,6 +604,7 @@ function handleTambahPekerja(payload) {
         id_pekerja: newId,
         nama_pekerja: payload.nama_pekerja,
         keahlian: payload.keahlian,
+        bidang: bidangInput,
         proyek_default: payload.proyek_default || "",
         nama_mandor: mandor,
         sudah_absen: false,
@@ -572,8 +621,28 @@ function handleTambahPekerja(payload) {
 
 /**
  * SIMPAN ABSENSI HARIAN (ANTI DUPLIKAT DENGAN SISTEM UPSERT)
+ * auth dipakai untuk menolak item di luar bidang PIN.
  */
-function handleKirimAbsensi(payload) {
+function handleKirimAbsensi(payload, auth) {
+  // Tolak item yang bidangnya bukan hak PIN ini (cegah kirim lintas bidang)
+  if (auth && !auth.isAdmin && auth.bidangFilter) {
+    const bidangPerId = {};
+    const dataM = getSheet(CONFIG.SHEET_MASTER).getDataRange().getValues();
+    for (let i = 1; i < dataM.length; i++) {
+      const id = String(dataM[i][0] || "").trim();
+      if (id) bidangPerId[id] = normalizeBidang(dataM[i][9]);
+    }
+    const daftarCek = payload.daftar_absensi || [];
+    for (let i = 0; i < daftarCek.length; i++) {
+      const idCek = String((daftarCek[i] || {}).id_pekerja || "").trim();
+      if (!cocokBidang(bidangPerId[idCek], auth.bidangFilter)) {
+        return jsonRes({
+          status: "error",
+          message: "Akses ditolak: pekerja bukan bagian bidang Anda.",
+        });
+      }
+    }
+  }
   const now = new Date();
   const timestamp = Utilities.formatDate(
     now,
@@ -854,4 +923,155 @@ function jsonRes(data) {
   return ContentService.createTextOutput(JSON.stringify(data)).setMimeType(
     ContentService.MimeType.JSON
   );
+}
+
+/**
+ * SETUP SEKALI JALAN: Tambah kolom Bidang di Master_Proyek & Master_Pekerja,
+ * lalu buat baris PIN per bidang (Sipil + ME) untuk tiap proyek yang sudah ada.
+ *
+ * Jalankan dari editor Apps Script: pilih fungsi siapkanBidang -> Run.
+ * Aman dijalankan ulang: header & baris yang sudah ada tidak diduplikasi,
+ * PIN yang sudah terisi tidak ditimpa.
+ */
+function siapkanBidang() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const out = [];
+
+  // ---------- Master_Pekerja: kolom J = Bidang ----------
+  const mPekerja = ss.getSheetByName(CONFIG.SHEET_MASTER);
+  if (mPekerja) {
+    const h = mPekerja.getRange(1, 1, 1, 10).getValues()[0].map(String);
+    if (String(h[9] || "").trim() !== "Bidang") {
+      mPekerja.getRange(1, 10).setValue("Bidang").setFontWeight("bold");
+    }
+    // Pekerja lama yang belum punya bidang dianggap Sipil
+    const last = mPekerja.getLastRow();
+    if (last > 1) {
+      const rng = mPekerja.getRange(2, 10, last - 1, 1);
+      const vals = rng.getValues();
+      let diisi = 0;
+      for (let i = 0; i < vals.length; i++) {
+        if (!String(vals[i][0] || "").trim()) {
+          vals[i][0] = "Sipil";
+          diisi++;
+        }
+      }
+      if (diisi) rng.setValues(vals);
+      out.push(`Master_Pekerja: ${diisi} pekerja lama diset Sipil.`);
+    }
+  }
+
+  // ---------- Master_Proyek: kolom E = Bidang ----------
+  const mProyek = ss.getSheetByName(CONFIG.SHEET_PROYEK);
+  if (!mProyek) return out.push("Master_Proyek tidak ditemukan.");
+
+  const headerRowIdx = mProyek
+    .getDataRange()
+    .getValues()
+    .findIndex((r) => r.some((c) => String(c).trim() === "Nama_Proyek"));
+  if (headerRowIdx < 0) return out.push("Header Nama_Proyek tidak ditemukan.");
+
+  const headerLebar = Math.max(mProyek.getLastColumn(), 5);
+  const header = mProyek
+    .getRange(headerRowIdx + 1, 1, 1, headerLebar)
+    .getValues()[0]
+    .map(String);
+  const pinCol = Math.max(3, header.findIndex((c) => /pin/i.test(c))) + 1;
+
+  let bidangCol = header.findIndex((c) => /bidang/i.test(c)) + 1;
+  if (bidangCol < 1) {
+    // Belum ada kolom Bidang. Pakai kolom kosong pertama (mulai E), tapi
+    // lewati kolom F yang dipakai sebagai daftar referensi nama mandor.
+    const semua = mProyek.getDataRange().getValues();
+    bidangCol = headerLebar + 1;
+    for (let c = 5; c <= headerLebar + 1; c++) {
+      if (c === 6) continue;
+      let kosong = true;
+      for (let i = headerRowIdx; i < semua.length && kosong; i++) {
+        if (String((semua[i] || [])[c - 1] || "").trim()) kosong = false;
+      }
+      if (kosong) { bidangCol = c; break; }
+    }
+    if (bidangCol === 6) bidangCol = 7;
+    mProyek
+      .getRange(headerRowIdx + 1, bidangCol)
+      .setValue("Bidang")
+      .setFontWeight("bold");
+  }
+
+  // Kumpulkan proyek unik + pelaksana
+  const proyekList = [];
+  const seen = {};
+  const dataP = mProyek.getDataRange().getValues();
+  for (let i = headerRowIdx + 1; i < dataP.length; i++) {
+    const nama = String(dataP[i][0] || "").trim();
+    if (!nama || seen[nama]) continue;
+    seen[nama] = true;
+    proyekList.push({ nama: nama, pelaksana: String(dataP[i][1] || "").trim() });
+  }
+
+  // Bidang yang sudah tercatat per proyek.
+  // Baris proyek lama (dibuat sebelum ada kolom Bidang) dianggap SIPIL dan
+  // diisi "Sipil" di tempat — PIN lamanya tetap dipakai, tidak dibuat ulang.
+  const sudah = {};
+  const barisPertama = {};
+  let backfill = 0;
+  for (let i = headerRowIdx + 1; i < dataP.length; i++) {
+    const nama = String(dataP[i][0] || "").trim();
+    if (!nama) continue;
+    const bidRaw = String(dataP[i][bidangCol - 1] || "").trim();
+    const valid = /^(sipil|m[\s\/\-.]*e|mekanikal)/i.test(bidRaw);
+    let bid = valid ? normalizeBidang(bidRaw) : "";
+    if (!bid && !barisPertama[nama]) {
+      bid = "Sipil";
+      mProyek.getRange(i + 1, bidangCol).setValue("Sipil");
+      backfill++;
+    }
+    barisPertama[nama] = true;
+    sudah[nama] = sudah[nama] || {};
+    if (bid) sudah[nama][bid] = true;
+  }
+  if (backfill) out.push(`Master_Proyek: ${backfill} baris proyek lama diset Sipil.`);
+
+  // PIN acak 4 digit, dijamin unik termasuk terhadap PIN yang baru dibuat di run ini
+  const dipakaiPin = {};
+  for (let i = headerRowIdx + 1; i < dataP.length; i++) {
+    const p = String(dataP[i][pinCol - 1] || "").trim();
+    if (p) dipakaiPin[p] = true;
+  }
+  const pinUnik = () => {
+    let pin;
+    do {
+      pin = String(Math.floor(1000 + Math.random() * 9000));
+    } while (dipakaiPin[pin]);
+    dipakaiPin[pin] = true;
+    return pin;
+  };
+
+  const tambah = [];
+  proyekList.forEach((p) => {
+    ["Sipil", "ME"].forEach((bid) => {
+      if (sudah[p.nama] && sudah[p.nama][bid]) return;
+      const pinBaru = pinUnik();
+      const row = new Array(Math.max(bidangCol, pinCol)).fill("");
+      row[0] = p.nama;
+      row[1] = p.pelaksana || "-";
+      row[2] = "Aktif";
+      row[pinCol - 1] = pinBaru;
+      row[bidangCol - 1] = bid;
+      tambah.push({ row: row, info: `${p.nama} / ${bid} -> PIN ${pinBaru}` });
+    });
+  });
+
+  if (tambah.length) {
+    const startRow = mProyek.getLastRow() + 1;
+    mProyek
+      .getRange(startRow, 1, tambah.length, Math.max(bidangCol, pinCol))
+      .setValues(tambah.map((t) => t.row));
+    tambah.forEach((t) => out.push("Ditambah: " + t.info));
+  } else {
+    out.push("Semua proyek sudah punya baris Sipil & ME.");
+  }
+
+  return out.join("\n");
 }

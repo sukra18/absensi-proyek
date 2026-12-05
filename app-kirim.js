@@ -242,6 +242,9 @@ function bukaModal(mandorMode) {
   $('labelNama').textContent = mandorMode ? "Nama Mandor" : "Nama Lengkap";
   $('inputNamaBaru').placeholder = mandorMode ? "Contoh: Mandor Joko" : "Contoh: Slamet Riyadi";
   $('wrapperKeahlian').style.display = mandorMode ? 'none' : 'block';
+  // Dropdown bidang hanya untuk admin (pelaksana terkunci ke bidang PIN-nya)
+  const wrapBidang = $('wrapperBidang');
+  if (wrapBidang) wrapBidang.style.display = (isAdmin && !mandorMode) ? 'block' : 'none';
   $('inputNamaBaru').value = "";
 
   $('modalPekerja').showModal();
@@ -265,7 +268,8 @@ async function simpanPekerja() {
       nama_pekerja: nama,
       keahlian: keahlian,
       proyek_default: proyek,
-      nama_mandor: mandorKirim
+      nama_mandor: mandorKirim,
+      bidang: $('selectBidang') ? $('selectBidang').value : ""
     });
 
     if (res.status === "success") {

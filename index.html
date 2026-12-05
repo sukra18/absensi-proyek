@@ -173,6 +173,14 @@
       </select>
     </div>
 
+    <div id="wrapperBidang" style="display:none;">
+      <label for="selectBidang">Bidang</label>
+      <select id="selectBidang">
+        <option value="Sipil">Sipil</option>
+        <option value="ME">ME</option>
+      </select>
+    </div>
+
     <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:8px;">
       <button type="button" class="btn-secondary" onclick="$('modalPekerja').close()">Batal</button>
       <button type="button" id="btnSimpanModal" class="btn-primary" onclick="simpanPekerja()">Simpan</button>
@@ -181,7 +189,7 @@
 
   <script src="app-core.js?v=6.3"></script>
   <script src="app-pekerja.js?v=6.2"></script>
-  <script src="app-kirim.js?v=6.2"></script>
+  <script src="app-kirim.js?v=6.3"></script>
 </body>
 
 </html>
