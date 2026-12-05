@@ -950,6 +950,25 @@ function siapkanBidang() {
     if (String(h[9] || "").trim() !== "Bidang") {
       mPekerja.getRange(1, 10).setValue("Bidang").setFontWeight("bold");
     }
+    // Kolom Keahlian (C) harus menerima nilai Sipil DAN ME.
+    // Tanpa ini, "Tukang"/"Kuli" ditolak validasi sheet -> simpan gagal.
+    const KEAHLIAN_ALL = [
+      "Kepala Tukang", "Tukang Batu", "Tukang Besi", "Tukang Kayu",
+      "Tukang Plafon", "Tukang Cat", "Kenek", "Mandor", "Tukang", "Kuli",
+    ];
+    try {
+      mPekerja
+        .getRange(2, 3, Math.max(mPekerja.getLastRow() - 1, 1), 1)
+        .setDataValidation(
+          SpreadsheetApp.newDataValidation()
+            .requireValueInList(KEAHLIAN_ALL, true)
+            .setAllowInvalid(true)
+            .build()
+        );
+      out.push("Master_Pekerja: validasi kolom Keahlian diperbarui (Sipil + ME).");
+    } catch (e) {
+      out.push("Master_Pekerja: gagal set validasi keahlian -> " + e.message);
+    }
     // Pekerja lama yang belum punya bidang dianggap Sipil
     const last = mPekerja.getLastRow();
     if (last > 1) {
