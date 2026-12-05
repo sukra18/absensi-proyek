@@ -6,7 +6,13 @@ function onProyekChange(overrideMandor = "") {
   const info = daftarProyek.find(p => p.nama_proyek === proyek);
   $('inputOperator').value = info ? info.pelaksana_lapangan : "-";
 
-  const mandors = [...new Set(semuaPekerja.filter(p => p.proyek_default === proyek && p.nama_mandor).map(p => p.nama_mandor))];
+  // Filter bidang hanya untuk admin
+  const wrapBidang = $('wrapFilterBidang');
+  if (wrapBidang) wrapBidang.style.display = isAdmin ? 'block' : 'none';
+
+  const mandors = [...new Set(semuaPekerja
+    .filter(p => p.proyek_default === proyek && p.nama_mandor && cocokFilterBidang(p))
+    .map(p => p.nama_mandor))];
   const sel = $('selectMandor');
   sel.innerHTML = mandors.length
     ? mandors.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join('')
@@ -14,6 +20,18 @@ function onProyekChange(overrideMandor = "") {
 
   if (overrideMandor && mandors.includes(overrideMandor)) sel.value = overrideMandor;
   onMandorChange();
+}
+
+// Filter bidang aktif (kosong = semua). Pelaksana selalu satu bidang dari PIN.
+function cocokFilterBidang(p) {
+  if (!isAdmin) return true;
+  const f = $('selectFilterBidang') ? $('selectFilterBidang').value : "";
+  if (!f) return true;
+  return (p.bidang || "Sipil") === f;
+}
+
+function onBidangChange() {
+  onProyekChange($('selectMandor').value);
 }
 
 function onMandorChange() {
