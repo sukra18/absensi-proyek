@@ -140,25 +140,25 @@ function renderDaftarPekerja() {
       ? `Lembur ${p.jam_lembur} jam${p.uang_makan ? ' + makan' : ''}${p.catatan ? ' &middot; ada catatan' : ''}`
       : (p.catatan ? `Catatan: ${esc(p.catatan)}` : "Lembur & catatan");
 
-    // ME: hanya hadir / tidak hadir, tanpa lembur. HR dihitung server dari
-    // tanggal + jumlah proyek. Sipil tetap 1 / ½ / 0 + lembur.
-    const isME = (p.bidang || "Sipil") === "ME";
-    const panelStatus = isME
-      ? `<div class="status-group">
-        <button type="button" class="status-btn ${p.status_hadir > 0 ? 'active-full' : ''}" onclick="setStatus(${i}, 1, this)">Hadir</button>
-        <button type="button" class="status-btn ${p.status_hadir === 0 ? 'active-absent' : ''}" onclick="setStatus(${i}, 0, this)">Tidak Hadir</button>
-      </div>`
-      : `<div class="status-group">
+    // Animasi stagger halus maksimal untuk 15 kartu pertama agar performa tetap 60fps
+    const delay = Math.min(i * 0.03, 0.45);
+    return `
+    <div class="worker-item ${itemClass}" data-idx="${i}" style="animation-delay: ${delay}s;">
+      <div class="flex-between">
+        <div>
+          <span class="worker-name">${esc(p.nama_pekerja)}</span>
+          <span class="worker-role">${esc(p.keahlian)}</span>
+        </div>
+        <span class="badge-status ${badgeClass}">${badgeText}</span>
+      </div>
+      <div class="status-group">
         <button type="button" class="status-btn ${p.status_hadir === 1 ? 'active-full' : ''}" onclick="setStatus(${i}, 1, this)">Full (1)</button>
         <button type="button" class="status-btn ${p.status_hadir === 0.5 ? 'active-half' : ''}" onclick="setStatus(${i}, 0.5, this)">1/2 Hari</button>
         <button type="button" class="status-btn ${p.status_hadir === 0 ? 'active-absent' : ''}" onclick="setStatus(${i}, 0, this)">Absen (0)</button>
-      </div>`;
+      </div>
 
-    // Animasi stagger halus maksimal untuk 15 kartu pertama agar performa tetap 60fps
-    const delay = Math.min(i * 0.03, 0.45);
-    const detailBawah = isME
-      ? `<input type="text" placeholder="Catatan singkat (opsional)" value="${esc(p.catatan)}" oninput="pekerjaTampil[${i}].catatan = this.value; updateBadgeKartu(${i});">`
-      : `<button type="button" class="quick7-btn ${p.jam_lembur === 7 && p.uang_makan === 1 ? 'active-quick7' : ''}"
+      <!-- Shortcut: sekali tekan langsung lembur 7 jam + uang makan -->
+      <button type="button" class="quick7-btn ${p.jam_lembur === 7 && p.uang_makan === 1 ? 'active-quick7' : ''}"
         onclick="toggleLembur7(${i}, this)" ${p.status_hadir === 0 ? 'disabled' : ''}>
         ${p.jam_lembur === 7 && p.uang_makan === 1 ? 'Lembur 7 Jam + Makan (aktif)' : 'Lembur 7 Jam + Makan'}
       </button>
@@ -191,19 +191,7 @@ function renderDaftarPekerja() {
             <input type="text" placeholder="Catatan singkat (opsional)" value="${esc(p.catatan)}" oninput="pekerjaTampil[${i}].catatan = this.value; updateBadgeKartu(${i});">
           </div>
         </div>
-      </details>`;
-
-    return `
-    <div class="worker-item ${itemClass}" data-idx="${i}" style="animation-delay: ${delay}s;">
-      <div class="flex-between">
-        <div>
-          <span class="worker-name">${esc(p.nama_pekerja)}</span>
-          <span class="worker-role">${esc(p.keahlian)}</span>
-        </div>
-        <span class="badge-status ${badgeClass}">${badgeText}</span>
-      </div>
-      ${panelStatus}
-      ${detailBawah}
+      </details>
     </div>
   `;
   }).join('');

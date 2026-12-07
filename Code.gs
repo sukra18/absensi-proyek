@@ -399,45 +399,6 @@ function handleRiwayat(auth, param) {
     totalMakan += uangMakan;
   }
 
-  // ---- HR khusus ME ----
-  // Bobot hari: Minggu = 3 flat, hari lain = jumlah proyek yang diikuti hari itu.
-  // Uang makan ME = 10.000 x jumlah hari hadir Minggu–Jumat.
-  const perPekerjaTgl = {}; // id -> { tgl -> { bidang, proyek:Set, hadir } }
-  baris.forEach((b) => {
-    if (normalizeBidang(b.bidang) !== "ME") return;
-    const k = b.id_pekerja;
-    perPekerjaTgl[k] = perPekerjaTgl[k] || {};
-    const sel = (perPekerjaTgl[k][b.tanggal] = perPekerjaTgl[k][b.tanggal] || {
-      proyek: {},
-      hadir: false,
-    });
-    if (b.status_hadir > 0) sel.hadir = true;
-    sel.proyek[b.nama_proyek] = true;
-  });
-
-  const hrPerPekerja = {}; // id -> { hr, hariMakan, hariHadir }
-  Object.keys(perPekerjaTgl).forEach((id) => {
-    let hr = 0;
-    let hariMakan = 0;
-    Object.keys(perPekerjaTgl[id]).forEach((tgl) => {
-      const sel = perPekerjaTgl[id][tgl];
-      if (!sel.hadir) return;
-      const hariKe = new Date(tgl + "T00:00:00").getDay(); // 0=Minggu, 6=Sabtu
-      const jmlProyek = Object.keys(sel.proyek).length;
-      hr += hariKe === 0 ? 3 : jmlProyek;
-      if (hariKe !== 6) hariMakan++;
-    });
-    hrPerPekerja[id] = { hr, hariMakan, hariHadir: Object.keys(perPekerjaTgl[id]).length };
-  });
-
-  // Tempelkan ke tiap baris supaya frontend tidak menghitung ulang
-  baris.forEach((b) => {
-    const h = hrPerPekerja[b.id_pekerja];
-    b.hr_me = h ? h.hr : 0;
-    b.hari_makan_me = h ? h.hariMakan : 0;
-    b.uang_makan_rp = h && normalizeBidang(b.bidang) === "ME" ? h.hariMakan * 10000 : 0;
-  });
-
   // Urutkan: tanggal terbaru dulu, lalu proyek, mandor, nama
   baris.sort((a, b) => {
     if (a.tanggal !== b.tanggal) return a.tanggal < b.tanggal ? 1 : -1;
@@ -467,17 +428,6 @@ function handleRiwayat(auth, param) {
     proyek: proyekDiminta || "",
     proyek_terkunci: auth.isAdmin ? "" : (auth.proyekFilter || ""),
     daftar_riwayat: baris,
-    ringkasan_me: Object.keys(hrPerPekerja).map((id) => {
-      const b0 = baris.find((x) => x.id_pekerja === id) || {};
-      return {
-        id_pekerja: id,
-        nama_pekerja: b0.nama_pekerja || "",
-        hr: hrPerPekerja[id].hr,
-        hari_hadir: hrPerPekerja[id].hariHadir,
-        hari_makan: hrPerPekerja[id].hariMakan,
-        uang_makan_rp: hrPerPekerja[id].hariMakan * 10000,
-      };
-    }),
     per_tanggal: Object.values(perTanggal).sort((a, b) => (a.tanggal < b.tanggal ? 1 : -1)),
     ringkasan: {
       jumlah_baris: baris.length,
@@ -818,28 +768,13 @@ function handleKirimAbsensi(payload, auth) {
         ? linkFoto
         : "-";
 
-      // Validasi Keamanan & Sanitasi Nilai Setiap Pekerja.
-      // ME: kehadiran hanya 1 atau 0 (HR dihitung dari tanggal + jumlah proyek).
-      // Sipil: tetap 1 / 0.5 / 0.
-      const bidangItem = bidangPerKunci[lookupKey] || "";
+      // Validasi Keamanan & Sanitasi Nilai Setiap Pekerja (1 / 0.5 / 0).
       let sh = Number(item.status_hadir);
-      if (bidangItem === "ME") {
-        sh = sh > 0 ? 1 : 0;
-      } else if (sh !== 1 && sh !== 0.5 && sh !== 0) {
-        sh = 1;
-      }
+      if (sh !== 1 && sh !== 0.5 && sh !== 0) sh = 1;
 
-      // ME tidak punya lembur
-      const jl = bidangItem === "ME" ? 0 : clampNumber(item.jam_lembur, 0, 12, 0);
-      // Uang makan ME: 10.000 per hari hadir Minggu–Jumat (Sabtu tidak dihitung).
-      // Disimpan sebagai 1/0; nominalnya dikalikan di rekap.
-      const hariKe = new Date(tglStr + "T00:00:00").getDay(); // 0=Minggu, 6=Sabtu
+      const jl = clampNumber(item.jam_lembur, 0, 12, 0);
       const um =
-        bidangItem === "ME"
-          ? sh > 0 && hariKe !== 6
-            ? 1
-            : 0
-          : jl >= 7 || Number(item.uang_makan) === 1
+        jl >= 7 || Number(item.uang_makan) === 1
           ? sh === 0
             ? 0
             : Number(item.uang_makan)
