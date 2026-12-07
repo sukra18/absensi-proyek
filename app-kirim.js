@@ -248,6 +248,43 @@ function isiSelectKeahlian(bidang) {
   sel.value = daftar.includes(nilaiLama) ? nilaiLama : cadangan;
 }
 
+function isiPekerjaLama() {
+  const sel = $('selectPekerjaLama');
+  if (!sel) return;
+  const proyek = $('selectProyek').value;
+  const terpakai = new Set(
+    semuaPekerja.filter(p => p.proyek_default === proyek).map(p => p.id_pekerja)
+  );
+  const unik = {};
+  semuaPekerja.forEach(p => {
+    if (!p.id_pekerja || terpakai.has(p.id_pekerja)) return;
+    if (!unik[p.id_pekerja]) unik[p.id_pekerja] = p;
+  });
+  const daftar = Object.values(unik).sort((a, b) =>
+    (a.nama_pekerja || '').localeCompare(b.nama_pekerja || '')
+  );
+  sel.innerHTML =
+    '<option value="">— Orang baru —</option>' +
+    daftar.map(p => `<option value="${esc(p.id_pekerja)}">${esc(p.nama_pekerja)} — ${esc(p.bidang || 'Sipil')} di ${esc(p.proyek_default)}</option>`).join('');
+}
+
+// Pilih orang yang sudah terdaftar: ID dipakai ulang, jabatan boleh beda
+function pakaiPekerjaLama(id) {
+  const p = semuaPekerja.find(x => x.id_pekerja === id);
+  const inputNama = $('inputNamaBaru');
+  const selBidang = $('selectBidang');
+  if (!p) {
+    inputNama.readOnly = false;
+    return;
+  }
+  inputNama.value = p.nama_pekerja;
+  inputNama.readOnly = true;
+  if (selBidang && p.bidang) selBidang.value = p.bidang;
+  isiSelectKeahlian(selBidang ? selBidang.value : "Sipil");
+  const selK = $('selectKeahlian');
+  if (selK && [...selK.options].some(o => o.value === p.keahlian)) selK.value = p.keahlian;
+}
+
 // 6. Modal Tambah Mandor / Pekerja
 function bukaModal(mandorMode) {
   isTambahMandor = mandorMode;
@@ -259,6 +296,15 @@ function bukaModal(mandorMode) {
   $('labelNama').textContent = mandorMode ? "Nama Mandor" : "Nama Lengkap";
   $('inputNamaBaru').placeholder = mandorMode ? "Contoh: Mandor Joko" : "Contoh: Slamet Riyadi";
   $('wrapperKeahlian').style.display = mandorMode ? 'none' : 'block';
+  // Daftar orang yang sudah terdaftar di proyek LAIN (pakai ID lama).
+  // Hanya admin: pelaksana memang tidak menerima data proyek lain dari server.
+  const wrapLama = $('wrapperPekerjaLama');
+  if (wrapLama) wrapLama.style.display = (isAdmin && !mandorMode) ? 'block' : 'none';
+  if (isAdmin && !mandorMode) {
+    isiPekerjaLama();
+    $('selectPekerjaLama').value = "";
+    $('inputNamaBaru').readOnly = false;
+  }
   // Bidang: admin selalu bisa pilih (termasuk saat tambah mandor),
   // default mengikuti filter bidang yang sedang aktif.
   const wrapBidang = $('wrapperBidang');
@@ -294,6 +340,7 @@ async function simpanPekerja() {
 
   try {
     const res = await postApi("tambah_pekerja", {
+      id_pekerja: $('selectPekerjaLama') ? $('selectPekerjaLama').value : "",
       nama_pekerja: nama,
       keahlian: keahlian,
       proyek_default: proyek,

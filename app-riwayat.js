@@ -210,11 +210,14 @@ function renderPerPekerja(hasil) {
   const tanggalSet = new Set();
 
   hasil.forEach(r => {
-    const key = r.id_pekerja || r.nama_pekerja;
+    // Kunci ID+Proyek: orang yang sama bisa kerja di beberapa proyek dan
+    // jabatannya bisa beda per proyek — jangan digabung.
+    const key = `${r.id_pekerja || r.nama_pekerja}___${r.nama_proyek}`;
     if (!pekerjaMap[key]) {
       pekerjaMap[key] = {
         nama: r.nama_pekerja,
         keahlian: r.keahlian,
+        proyek: r.nama_proyek,
         mandor: r.nama_mandor,
         perTgl: {},
         hok: 0, lembur: 0, makan: 0, hadir: 0
@@ -262,7 +265,7 @@ function renderPerPekerja(hasil) {
     return `<tr>
       <th class="rp-nama">
         <span>${esc(p.nama)}</span>
-        <small>${esc(p.keahlian)}${isAdmin && p.mandor ? ' · ' + esc(p.mandor) : ''}</small>
+        <small>${esc(p.keahlian)}${isAdmin && p.proyek ? ' · ' + esc(p.proyek) : ''}${isAdmin && p.mandor ? ' · ' + esc(p.mandor) : ''}</small>
       </th>
       ${sel}
       <td class="rp-total"><strong>${p.hok % 1 === 0 ? p.hok : p.hok.toFixed(1)}</strong></td>

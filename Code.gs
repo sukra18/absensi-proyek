@@ -328,15 +328,17 @@ function handleRiwayat(auth, param) {
 
   const logData = sheetLog.getDataRange().getValues();
 
-  // Bidang pekerja diambil dari Master_Pekerja (log tidak menyimpan bidang)
-  const bidangPerId = {};
+  // Bidang pekerja diambil dari Master_Pekerja (log lama belum punya kolomnya).
+  // Kunci ID+Proyek: satu orang bisa beda bidang di proyek berbeda.
+  const bidangPerKunci = {};
   if (auth.bidangFilter) {
     const sheetMaster = getSheet(CONFIG.SHEET_MASTER);
     if (sheetMaster) {
       const dataM = sheetMaster.getDataRange().getValues();
       for (let i = 1; i < dataM.length; i++) {
         const id = String(dataM[i][0] || "").trim();
-        if (id) bidangPerId[id] = normalizeBidang(dataM[i][9]);
+        const pr = String(dataM[i][3] || "").trim();
+        if (id) bidangPerKunci[`${id}___${pr}`] = normalizeBidang(dataM[i][9]);
       }
     }
   }
@@ -360,8 +362,12 @@ function handleRiwayat(auth, param) {
 
     const mandor = String(logData[i][3] || "").trim(); // D
     const idPekerja = String(logData[i][5] || "").trim(); // F
-    // Bidang: PIN Sipil tidak melihat baris ME, dan seterusnya
-    if (!cocokBidang(bidangPerId[idPekerja], auth.bidangFilter)) continue;
+    // Bidang: kolom O (baru), fallback ke Master_Pekerja via ID+Proyek untuk log lama
+    const bidangLog = String(logData[i][14] || "").trim(); // O
+    const bidangBaris = bidangLog
+      ? normalizeBidang(bidangLog)
+      : bidangPerKunci[`${idPekerja}___${proyek}`];
+    if (!cocokBidang(bidangBaris, auth.bidangFilter)) continue;
     const namaPekerja = String(logData[i][6] || "").trim(); // G
     const keahlian = String(logData[i][7] || "").trim(); // H
     const statusHadir = Number(logData[i][8]) || 0; // I
@@ -379,6 +385,7 @@ function handleRiwayat(auth, param) {
       id_pekerja: idPekerja,
       nama_pekerja: namaPekerja,
       keahlian,
+      bidang: bidangBaris || "",
       status_hadir: statusHadir,
       jam_lembur: jamLembur,
       uang_makan: uangMakan,
@@ -496,16 +503,31 @@ function handleTambahPekerja(payload, auth) {
     const sheet = getSheet(CONFIG.SHEET_MASTER);
     const lastRow = getActualLastRow(sheet, 1);
 
-    // Penomoran ID otomatis berbasis angka ID tertinggi (aman dari duplikat)
+    // Penomoran ID otomatis berbasis angka ID tertinggi (aman dari duplikat).
+    // Bila payload membawa id_pekerja yang sudah ada, pakai ID itu — inilah
+    // cara mendaftarkan orang yang sama ke proyek lain.
     const allIds = sheet
-      .getRange(2, 1, Math.max(lastRow - 1, 1), 1)
+      .getRange(2, 1, Math.max(lastRow - 1, 1), 4)
       .getValues();
-    const maxNum = allIds.reduce(
-      (max, [id]) =>
-        Math.max(max, parseInt(String(id || "").match(/\d+/) || 0, 10)),
-      0
-    );
-    const newId = "PKR-" + String(maxNum + 1).padStart(3, "0");
+    const idDiminta = sanitizeText(payload.id_pekerja);
+    let newId;
+    if (idDiminta) {
+      const ada = allIds.some((r) => String(r[0] || "").trim() === idDiminta);
+      if (!ada) {
+        return jsonRes({
+          status: "error",
+          message: `ID ${idDiminta} tidak ditemukan di Master_Pekerja.`,
+        });
+      }
+      newId = idDiminta;
+    } else {
+      const maxNum = allIds.reduce(
+        (max, [id]) =>
+          Math.max(max, parseInt(String(id || "").match(/\d+/) || 0, 10)),
+        0
+      );
+      newId = "PKR-" + String(maxNum + 1).padStart(3, "0");
+    }
 
     // Validasi & Batasi Angka Upah (Maksimal 1 juta per hari untuk mencegah eksploitasi)
     const upah = clampNumber(payload.upah_harian, 0, 1000000, 0);
@@ -543,6 +565,21 @@ function handleTambahPekerja(payload, auth) {
     }
 
     const targetRow = lastRow + 1;
+
+    // Tolak pendaftaran ganda: orang yang sama tidak boleh punya 2 baris
+    // di proyek yang sama (selain itu muncul dobel di daftar absensi).
+    const sudahAda = allIds.some(
+      (r) =>
+        String(r[0] || "").trim() === newId &&
+        String(r[3] || "").trim() === proyekInput
+    );
+    if (sudahAda) {
+      return jsonRes({
+        status: "error",
+        message: `${namaPekerja} (${newId}) sudah terdaftar di ${proyekInput}.`,
+      });
+    }
+
     const newRow = [
       newId,
       namaPekerja,
@@ -630,18 +667,25 @@ function handleTambahPekerja(payload, auth) {
  * auth dipakai untuk menolak item di luar bidang PIN.
  */
 function handleKirimAbsensi(payload, auth) {
-  // Tolak item yang bidangnya bukan hak PIN ini (cegah kirim lintas bidang)
-  if (auth && !auth.isAdmin && auth.bidangFilter) {
-    const bidangPerId = {};
+  // Peta bidang per pekerja (kunci ID+Proyek) — dipakai untuk validasi akses
+  // dan untuk mengisi kolom O pada setiap baris log.
+  const bidangPerKunci = {};
+  try {
     const dataM = getSheet(CONFIG.SHEET_MASTER).getDataRange().getValues();
     for (let i = 1; i < dataM.length; i++) {
       const id = String(dataM[i][0] || "").trim();
-      if (id) bidangPerId[id] = normalizeBidang(dataM[i][9]);
+      const pr = String(dataM[i][3] || "").trim();
+      if (id) bidangPerKunci[`${id}___${pr}`] = normalizeBidang(dataM[i][9]);
     }
+  } catch (_) {}
+
+  // Tolak item yang bidangnya bukan hak PIN ini (cegah kirim lintas bidang)
+  if (auth && !auth.isAdmin && auth.bidangFilter) {
     const daftarCek = payload.daftar_absensi || [];
+    const prKirim = String(payload.nama_proyek || "").trim();
     for (let i = 0; i < daftarCek.length; i++) {
       const idCek = String((daftarCek[i] || {}).id_pekerja || "").trim();
-      if (!cocokBidang(bidangPerId[idCek], auth.bidangFilter)) {
+      if (!cocokBidang(bidangPerKunci[`${idCek}___${prKirim}`], auth.bidangFilter)) {
         return jsonRes({
           status: "error",
           message: "Akses ditolak: pekerja bukan bagian bidang Anda.",
@@ -742,6 +786,8 @@ function handleKirimAbsensi(payload, auth) {
           : 0;
       const catatanClean = sanitizeText(item.catatan);
 
+      const prBaris = String(payload.nama_proyek || "").trim();
+      const bidangBaris = bidangPerKunci[`${String(item.id_pekerja || "").trim()}___${prBaris}`] || "";
       const rowData = [
         timestamp, // A: Timestamp
         tanggalDate, // B: Tanggal
@@ -757,12 +803,13 @@ function handleKirimAbsensi(payload, auth) {
         sanitizeText(payload.koordinat_gps || "-"), // L: Koordinat_GPS
         fotoFinal, // M: Link_Foto_Bukti
         catatanClean, // N: Catatan (Sanitized from Formula Injection)
+        bidangBaris, // O: Bidang pekerja di proyek ini (Sipil/ME)
       ];
 
       if (existingRow) {
         // Pertahankan Timestamp asli (Kolom A) — hanya perbarui Kolom B–N
         rowData[0] = logValues[existingRow - 1][0];
-        sheet.getRange(existingRow, 1, 1, 14).setValues([rowData]);
+        sheet.getRange(existingRow, 1, 1, 15).setValues([rowData]);
         updateCount++;
       } else {
         rowsToInsert.push(rowData);
@@ -781,9 +828,9 @@ function handleKirimAbsensi(payload, auth) {
       if (lastRow >= 1) {
         try {
           sheet
-            .getRange(lastRow, 1, 1, 14)
+            .getRange(lastRow, 1, 1, 15)
             .copyTo(
-              sheet.getRange(startRow, 1, rowsToInsert.length, 14),
+              sheet.getRange(startRow, 1, rowsToInsert.length, 15),
               SpreadsheetApp.CopyPasteType.PASTE_FORMAT,
               false
             );
@@ -969,6 +1016,13 @@ function siapkanBidang() {
     } catch (e) {
       out.push("Master_Pekerja: gagal set validasi keahlian -> " + e.message);
     }
+    // Log_Absensi: header kolom O = Bidang (riwayat membacanya langsung)
+    const mLog = ss.getSheetByName(CONFIG.SHEET_LOG);
+    if (mLog && mLog.getLastColumn() >= 14) {
+      const hO = String(mLog.getRange(1, 15).getValue() || "").trim();
+      if (!hO) mLog.getRange(1, 15).setValue("Bidang").setFontWeight("bold");
+    }
+
     // Pekerja lama yang belum punya bidang dianggap Sipil
     const last = mPekerja.getLastRow();
     if (last > 1) {
