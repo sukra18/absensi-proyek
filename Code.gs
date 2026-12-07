@@ -330,16 +330,16 @@ function handleRiwayat(auth, param) {
 
   // Bidang pekerja diambil dari Master_Pekerja (log lama belum punya kolomnya).
   // Kunci ID+Proyek: satu orang bisa beda bidang di proyek berbeda.
+  // Selalu dibangun: dipakai untuk filter akses DAN untuk menampilkan bidang
+  // per baris di riwayat (admin tidak punya bidangFilter).
   const bidangPerKunci = {};
-  if (auth.bidangFilter) {
-    const sheetMaster = getSheet(CONFIG.SHEET_MASTER);
-    if (sheetMaster) {
-      const dataM = sheetMaster.getDataRange().getValues();
-      for (let i = 1; i < dataM.length; i++) {
-        const id = String(dataM[i][0] || "").trim();
-        const pr = String(dataM[i][3] || "").trim();
-        if (id) bidangPerKunci[`${id}___${pr}`] = normalizeBidang(dataM[i][9]);
-      }
+  const sheetMaster = getSheet(CONFIG.SHEET_MASTER);
+  if (sheetMaster) {
+    const dataM = sheetMaster.getDataRange().getValues();
+    for (let i = 1; i < dataM.length; i++) {
+      const id = String(dataM[i][0] || "").trim();
+      const pr = String(dataM[i][3] || "").trim();
+      if (id) bidangPerKunci[`${id}___${pr}`] = normalizeBidang(dataM[i][9]);
     }
   }
 
@@ -362,11 +362,9 @@ function handleRiwayat(auth, param) {
 
     const mandor = String(logData[i][3] || "").trim(); // D
     const idPekerja = String(logData[i][5] || "").trim(); // F
-    // Bidang: kolom O (baru), fallback ke Master_Pekerja via ID+Proyek untuk log lama
-    const bidangLog = String(logData[i][14] || "").trim(); // O
-    const bidangBaris = bidangLog
-      ? normalizeBidang(bidangLog)
-      : bidangPerKunci[`${idPekerja}___${proyek}`];
+    // Bidang: join Master_Pekerja per ID+Proyek (satu orang bisa beda bidang
+    // di proyek berbeda). Log tidak menyimpan bidang.
+    const bidangBaris = bidangPerKunci[`${idPekerja}___${proyek}`];
     if (!cocokBidang(bidangBaris, auth.bidangFilter)) continue;
     const namaPekerja = String(logData[i][6] || "").trim(); // G
     const keahlian = String(logData[i][7] || "").trim(); // H
@@ -667,8 +665,7 @@ function handleTambahPekerja(payload, auth) {
  * auth dipakai untuk menolak item di luar bidang PIN.
  */
 function handleKirimAbsensi(payload, auth) {
-  // Peta bidang per pekerja (kunci ID+Proyek) — dipakai untuk validasi akses
-  // dan untuk mengisi kolom O pada setiap baris log.
+  // Peta bidang per pekerja (kunci ID+Proyek) — hanya untuk validasi akses.
   const bidangPerKunci = {};
   try {
     const dataM = getSheet(CONFIG.SHEET_MASTER).getDataRange().getValues();
@@ -786,8 +783,6 @@ function handleKirimAbsensi(payload, auth) {
           : 0;
       const catatanClean = sanitizeText(item.catatan);
 
-      const prBaris = String(payload.nama_proyek || "").trim();
-      const bidangBaris = bidangPerKunci[`${String(item.id_pekerja || "").trim()}___${prBaris}`] || "";
       const rowData = [
         timestamp, // A: Timestamp
         tanggalDate, // B: Tanggal
@@ -803,13 +798,12 @@ function handleKirimAbsensi(payload, auth) {
         sanitizeText(payload.koordinat_gps || "-"), // L: Koordinat_GPS
         fotoFinal, // M: Link_Foto_Bukti
         catatanClean, // N: Catatan (Sanitized from Formula Injection)
-        bidangBaris, // O: Bidang pekerja di proyek ini (Sipil/ME)
       ];
 
       if (existingRow) {
         // Pertahankan Timestamp asli (Kolom A) — hanya perbarui Kolom B–N
         rowData[0] = logValues[existingRow - 1][0];
-        sheet.getRange(existingRow, 1, 1, 15).setValues([rowData]);
+        sheet.getRange(existingRow, 1, 1, 14).setValues([rowData]);
         updateCount++;
       } else {
         rowsToInsert.push(rowData);
@@ -828,9 +822,9 @@ function handleKirimAbsensi(payload, auth) {
       if (lastRow >= 1) {
         try {
           sheet
-            .getRange(lastRow, 1, 1, 15)
+            .getRange(lastRow, 1, 1, 14)
             .copyTo(
-              sheet.getRange(startRow, 1, rowsToInsert.length, 15),
+              sheet.getRange(startRow, 1, rowsToInsert.length, 14),
               SpreadsheetApp.CopyPasteType.PASTE_FORMAT,
               false
             );
@@ -1016,13 +1010,6 @@ function siapkanBidang() {
     } catch (e) {
       out.push("Master_Pekerja: gagal set validasi keahlian -> " + e.message);
     }
-    // Log_Absensi: header kolom O = Bidang (riwayat membacanya langsung)
-    const mLog = ss.getSheetByName(CONFIG.SHEET_LOG);
-    if (mLog && mLog.getLastColumn() >= 14) {
-      const hO = String(mLog.getRange(1, 15).getValue() || "").trim();
-      if (!hO) mLog.getRange(1, 15).setValue("Bidang").setFontWeight("bold");
-    }
-
     // Pekerja lama yang belum punya bidang dianggap Sipil
     const last = mPekerja.getLastRow();
     if (last > 1) {
