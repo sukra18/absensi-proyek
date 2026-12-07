@@ -35,6 +35,26 @@ function cocokBidang(pekerjaBidang, aksesBidang) {
   return normalizeBidang(pekerjaBidang) === normalizeBidang(aksesBidang);
 }
 
+// Libur nasional 2026 (SKB 3 Menteri). Cuti bersama sengaja tidak termasuk.
+// ponytail: daftar hardcode per tahun — tambah tahun baru / pindah ke sheet
+// Libur bila daftarnya sering berubah.
+const LIBUR_NASIONAL = {
+  "2026-01-01": 1, "2026-01-16": 1, "2026-02-17": 1, "2026-03-19": 1,
+  "2026-03-21": 1, "2026-03-22": 1, "2026-04-03": 1, "2026-04-05": 1,
+  "2026-05-01": 1, "2026-05-14": 1, "2026-05-27": 1, "2026-05-31": 1,
+  "2026-06-01": 1, "2026-06-16": 1, "2026-08-17": 1, "2026-08-25": 1,
+  "2026-12-25": 1,
+};
+
+// Tanggal merah = Minggu atau libur nasional. tglStr format yyyy-MM-dd.
+function isTanggalMerah(tglStr) {
+  if (!tglStr) return false;
+  if (LIBUR_NASIONAL[tglStr]) return true;
+  const p = tglStr.split("-").map(Number);
+  if (p.length !== 3 || p.some(isNaN)) return false;
+  return new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay() === 0;
+}
+
 /**
  * Helper Verifikasi PIN (Mendukung PIN Khusus Per Proyek di Tab Master_Proyek & PIN Master Admin)
  * Dilengkapi Rate Limiting berbasis CacheService untuk Mencegah Brute Force PIN
@@ -370,6 +390,11 @@ function handleRiwayat(auth, param) {
     const keahlian = String(logData[i][7] || "").trim(); // H
     const statusHadir = Number(logData[i][8]) || 0; // I
     const jamLembur = Number(logData[i][9]) || 0; // J
+    // Bobot HOK: khusus ME di hari Minggu/libur nasional dikali 1,5.
+    // Status mentah di log tidak diubah.
+    const merah = isTanggalMerah(tgl);
+    const hokBaris =
+      bidangBaris === "ME" && merah ? statusHadir * 1.5 : statusHadir;
     const uangMakan = Number(logData[i][10]) || 0; // K
     const catatan = String(logData[i][13] || ""); // N
 
@@ -385,6 +410,8 @@ function handleRiwayat(auth, param) {
       keahlian,
       bidang: bidangBaris || "",
       status_hadir: statusHadir,
+      hok: hokBaris,
+      is_tgl_merah: merah,
       jam_lembur: jamLembur,
       uang_makan: uangMakan,
       catatan,
@@ -394,7 +421,7 @@ function handleRiwayat(auth, param) {
     if (proyek) proyekSet.add(proyek);
     if (mandor) mandorSet.add(mandor);
     pekerjaSet.add(idPekerja);
-    totalHok += statusHadir;
+    totalHok += hokBaris;
     totalJamLembur += jamLembur;
     totalMakan += uangMakan;
   }
@@ -415,7 +442,7 @@ function handleRiwayat(auth, param) {
     }
     const t = perTanggal[b.tanggal];
     t.jumlah++;
-    t.hok += b.status_hadir;
+    t.hok += b.hok != null ? b.hok : b.status_hadir;
     t.lembur += b.jam_lembur;
     if (b.status_hadir > 0) t.hadir++;
   });

@@ -149,6 +149,12 @@ function renderRiwayat() {
     : renderPerTanggal(hasil);
 }
 
+// Format bobot HOK: 1 -> "1", 1.5 -> "1.5", 0.75 -> "0.75"
+function fmtHok(n) {
+  const v = Math.round((Number(n) || 0) * 100) / 100;
+  return Number.isInteger(v) ? String(v) : v.toFixed(2).replace(/0$/, "");
+}
+
 // ---- MODE 1: dikelompokkan per tanggal, dilipat ----
 function renderPerTanggal(hasil) {
   const grup = {};
@@ -165,7 +171,7 @@ function renderPerTanggal(hasil) {
       weekday: "long", day: "numeric", month: "long", year: "numeric"
     });
     const items = grup[tgl].slice().sort(sortPekerja);
-    const hokHari = items.reduce((s, r) => s + (Number(r.status_hadir) || 0), 0);
+    const hokHari = items.reduce((s, r) => s + (r.hok != null ? Number(r.hok) : (Number(r.status_hadir) || 0)), 0);
     // Tanggal terbaru dibuka, sisanya dilipat
     const buka = idx === 0 || qAktif() ? " open" : "";
 
@@ -173,7 +179,7 @@ function renderPerTanggal(hasil) {
       <details class="riwayat-hari"${buka} data-tgl="${tgl}">
         <summary class="riwayat-hari-head">
           <strong>${esc(labelTgl)}</strong>
-          <span>${items.length} pekerja${hokHari > 0 ? ` &middot; ${hokHari % 1 === 0 ? hokHari : hokHari.toFixed(1)} HOK` : ''}</span>
+          <span>${items.length} pekerja${hokHari > 0 ? ` &middot; ${fmtHok(hokHari)} HOK` : ''}</span>
           <i class="bi bi-chevron-down riwayat-chev"></i>
         </summary>
         ${items.map(r => {
@@ -186,6 +192,7 @@ function renderPerTanggal(hasil) {
             </div>
             <div class="riwayat-detail">
               <span class="badge-status ${st.cls}">${st.label}</span>
+              ${r.bidang === 'ME' && r.is_tgl_merah && r.hok != null && Number(r.hok) !== Number(r.status_hadir) ? `<span class="riwayat-tag"><i class="bi bi-calculator"></i> ${fmtHok(r.hok)} HR</span>` : ''}
               ${r.jam_lembur > 0 ? `<span class="riwayat-tag"><i class="bi bi-clock"></i> ${r.jam_lembur} jam lembur</span>` : ''}
               ${r.uang_makan === 1 ? `<span class="riwayat-tag"><i class="bi bi-egg-fried"></i> uang makan</span>` : ''}
               ${r.ada_foto ? `<span class="riwayat-tag"><i class="bi bi-camera"></i> foto</span>` : ''}
@@ -237,7 +244,7 @@ function renderPerPekerja(hasil) {
   pekerjaList.forEach(p => {
     Object.values(p.perTgl).forEach(r => {
       const sh = Number(r.status_hadir) || 0;
-      p.hok += sh;
+      p.hok += r.hok != null ? Number(r.hok) : sh;
       p.lembur += Number(r.jam_lembur) || 0;
       if (r.uang_makan === 1) p.makan++;
       if (sh > 0) p.hadir++;
@@ -255,8 +262,9 @@ function renderPerPekerja(hasil) {
       if (!r) return `<td class="rp-kosong">&middot;</td>`;
       const st = statusInfo(r.status_hadir);
       const extra = [r.jam_lembur > 0 ? `${r.jam_lembur}j` : '', r.uang_makan === 1 ? 'M' : ''].filter(Boolean).join('+');
-      const labelSel = r.status_hadir === 1 ? '1' : r.status_hadir === 0.5 ? '½' : '0';
-      return `<td class="rp-sel ${st.cls}" title="${esc(t)} — ${st.label}${extra ? ' · ' + extra : ''}">
+      const hv = r.hok != null && Number(r.hok) !== Number(r.status_hadir);
+      const labelSel = hv ? fmtHok(r.hok) : (r.status_hadir === 1 ? '1' : r.status_hadir === 0.5 ? '½' : '0');
+      return `<td class="rp-sel ${st.cls}" title="${esc(t)} — ${st.label}${hv ? ' · ' + fmtHok(r.hok) + ' HR' : ''}${extra ? ' · ' + extra : ''}">
         ${labelSel}${extra ? `<small>${extra}</small>` : ''}
       </td>`;
     }).join('');
@@ -267,7 +275,7 @@ function renderPerPekerja(hasil) {
         <small>${esc(p.keahlian)}${isAdmin && p.proyek ? ' · ' + esc(p.proyek) : ''}${isAdmin && p.mandor ? ' · ' + esc(p.mandor) : ''}</small>
       </th>
       ${sel}
-      <td class="rp-total"><strong>${p.hok % 1 === 0 ? p.hok : p.hok.toFixed(1)}</strong></td>
+      <td class="rp-total"><strong>${fmtHok(p.hok)}</strong></td>
     </tr>`;
   }).join('');
 
