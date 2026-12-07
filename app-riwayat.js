@@ -165,7 +165,8 @@ function renderPerTanggal(hasil) {
       weekday: "long", day: "numeric", month: "long", year: "numeric"
     });
     const items = grup[tgl].slice().sort(sortPekerja);
-    const hokHari = items.reduce((s, r) => s + (Number(r.status_hadir) || 0), 0);
+    const hokHari = items.filter(r => (r.bidang || '') !== 'ME').reduce((s, r) => s + (Number(r.status_hadir) || 0), 0);
+    const hrHari = items.filter(r => (r.bidang || '') === 'ME').reduce((s, r) => s + (Number(r.hr_me) || 0), 0);
     // Tanggal terbaru dibuka, sisanya dilipat
     const buka = idx === 0 || qAktif() ? " open" : "";
 
@@ -173,10 +174,11 @@ function renderPerTanggal(hasil) {
       <details class="riwayat-hari"${buka} data-tgl="${tgl}">
         <summary class="riwayat-hari-head">
           <strong>${esc(labelTgl)}</strong>
-          <span>${items.length} pekerja &middot; ${hokHari % 1 === 0 ? hokHari : hokHari.toFixed(1)} HOK</span>
+          <span>${items.length} pekerja${hokHari > 0 ? ` &middot; ${hokHari % 1 === 0 ? hokHari : hokHari.toFixed(1)} HOK` : ''}${hrHari > 0 ? ` &middot; ${hrHari} HR` : ''}</span>
           <i class="bi bi-chevron-down riwayat-chev"></i>
         </summary>
         ${items.map(r => {
+          const isME = (r.bidang || "") === "ME";
           const st = statusInfo(r.status_hadir);
           return `
           <div class="riwayat-item">
@@ -185,9 +187,12 @@ function renderPerTanggal(hasil) {
               <span class="worker-role">${esc(r.keahlian)}</span>
             </div>
             <div class="riwayat-detail">
-              <span class="badge-status ${st.cls}">${st.label}</span>
-              ${r.jam_lembur > 0 ? `<span class="riwayat-tag"><i class="bi bi-clock"></i> ${r.jam_lembur} jam lembur</span>` : ''}
-              ${r.uang_makan === 1 ? `<span class="riwayat-tag"><i class="bi bi-egg-fried"></i> uang makan</span>` : ''}
+              <span class="badge-status ${st.cls}">${isME ? (r.status_hadir > 0 ? 'Hadir' : 'Tidak Hadir') : st.label}</span>
+              ${isME && r.hr_me > 0 ? `<span class="riwayat-tag"><i class="bi bi-calculator"></i> ${r.hr_me} HR</span>` : ''}
+              ${isME ? '' : (r.jam_lembur > 0 ? `<span class="riwayat-tag"><i class="bi bi-clock"></i> ${r.jam_lembur} jam lembur</span>` : '')}
+              ${isME
+                ? (r.uang_makan_rp > 0 ? `<span class="riwayat-tag"><i class="bi bi-egg-fried"></i> makan Rp ${Number(r.uang_makan_rp).toLocaleString('id-ID')}</span>` : '')
+                : (r.uang_makan === 1 ? `<span class="riwayat-tag"><i class="bi bi-egg-fried"></i> uang makan</span>` : '')}
               ${r.ada_foto ? `<span class="riwayat-tag"><i class="bi bi-camera"></i> foto</span>` : ''}
             </div>
             <div class="riwayat-meta">${esc(r.nama_mandor)}${isAdmin && r.nama_proyek ? ' &middot; ' + esc(r.nama_proyek) : ''}</div>
@@ -219,6 +224,9 @@ function renderPerPekerja(hasil) {
         keahlian: r.keahlian,
         proyek: r.nama_proyek,
         mandor: r.nama_mandor,
+        bidang: r.bidang || "",
+        hr: r.hr_me || 0,
+        makanRp: r.uang_makan_rp || 0,
         perTgl: {},
         hok: 0, lembur: 0, makan: 0, hadir: 0
       };
@@ -253,12 +261,15 @@ function renderPerPekerja(hasil) {
       const r = p.perTgl[t];
       if (!r) return `<td class="rp-kosong">&middot;</td>`;
       const st = statusInfo(r.status_hadir);
-      const extra = [
-        r.jam_lembur > 0 ? `${r.jam_lembur}j` : '',
-        r.uang_makan === 1 ? 'M' : ''
-      ].filter(Boolean).join('+');
-      return `<td class="rp-sel ${st.cls}" title="${esc(t)} — ${st.label}${extra ? ' · ' + extra : ''}">
-        ${r.status_hadir === 1 ? '1' : r.status_hadir === 0.5 ? '½' : '0'}${extra ? `<small>${extra}</small>` : ''}
+      const isME = (r.bidang || '') === 'ME';
+      const extra = isME
+        ? [r.uang_makan === 1 ? 'M' : ''].filter(Boolean).join('')
+        : [r.jam_lembur > 0 ? `${r.jam_lembur}j` : '', r.uang_makan === 1 ? 'M' : ''].filter(Boolean).join('+');
+      const labelSel = isME
+        ? (r.status_hadir > 0 ? '1' : '0')
+        : (r.status_hadir === 1 ? '1' : r.status_hadir === 0.5 ? '½' : '0');
+      return `<td class="rp-sel ${st.cls}" title="${esc(t)} — ${isME ? (r.status_hadir > 0 ? 'Hadir' : 'Tidak hadir') : st.label}${extra ? ' · ' + extra : ''}">
+        ${labelSel}${extra ? `<small>${extra}</small>` : ''}
       </td>`;
     }).join('');
 
@@ -268,7 +279,9 @@ function renderPerPekerja(hasil) {
         <small>${esc(p.keahlian)}${isAdmin && p.proyek ? ' · ' + esc(p.proyek) : ''}${isAdmin && p.mandor ? ' · ' + esc(p.mandor) : ''}</small>
       </th>
       ${sel}
-      <td class="rp-total"><strong>${p.hok % 1 === 0 ? p.hok : p.hok.toFixed(1)}</strong></td>
+      <td class="rp-total"><strong>${p.bidang === 'ME'
+        ? p.hr + ' HR'
+        : (p.hok % 1 === 0 ? p.hok : p.hok.toFixed(1))}</strong>${p.bidang === 'ME' && p.makanRp > 0 ? `<small>Rp ${Number(p.makanRp).toLocaleString('id-ID')}</small>` : ''}</td>
     </tr>`;
   }).join('');
 
@@ -279,7 +292,7 @@ function renderPerPekerja(hasil) {
           <tr>
             <th class="rp-nama">Pekerja</th>
             ${headerTgl}
-            <th class="rp-total">HOK</th>
+            <th class="rp-total">HOK / HR</th>
           </tr>
         </thead>
         <tbody>${baris}</tbody>
