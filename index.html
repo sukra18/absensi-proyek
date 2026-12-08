@@ -9,7 +9,7 @@
   <meta http-equiv="Expires" content="0">
   <title>Absensi Harian Pekerja Lapangan</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-  <link rel="stylesheet" href="style.css?v=6.3">
+  <link rel="stylesheet" href="style.css?v=6.4">
   <script>
     // Cegah kedip layar PIN: sembunyikan sebelum halaman digambar bila sesi masih ada
     try {
@@ -19,6 +19,11 @@
 </head>
 
 <body>
+
+  <div id="overlayNavigasi" class="overlay-nav" role="status" aria-live="polite">
+    <span class="spinner" aria-hidden="true"></span>
+    <span id="overlayTeks">Memuat…</span>
+  </div>
 
   <div class="container">
     <div id="alertBox" class="alert"></div>
@@ -54,7 +59,7 @@
         <div class="card-head">
           <h1>Form Absensi Harian</h1>
           <div class="head-actions">
-            <a href="riwayat.html" class="btn-logout" style="text-decoration:none;" title="Lihat riwayat absensi" aria-label="Lihat riwayat absensi">
+            <a href="riwayat.html" onclick="keRiwayat(event)" class="btn-logout" style="text-decoration:none;" title="Lihat riwayat absensi" aria-label="Lihat riwayat absensi">
               <i class="bi bi-clock-history"></i> Riwayat
             </a>
             <button type="button" class="btn-logout" onclick="logout()" title="Keluar / Ganti PIN" aria-label="Keluar / Ganti PIN">
@@ -150,7 +155,17 @@
     </div>
   </div>
 
-  <!-- MODAL KONFIRMASI KIRIM ABSENSI -->
+  <!-- MODAL KONFIRMASI KELUAR -->
+  <dialog id="modalKeluar" aria-labelledby="keluarJudul">
+    <h2 id="keluarJudul" style="margin-top:0;">Keluar?</h2>
+    <p id="keluarPesan" style="margin:0 0 16px;"></p>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+      <button type="button" id="btnKeluarBatal" class="btn-secondary" onclick="tutupKonfirmasiKeluar()">Batal</button>
+      <button type="button" id="btnKeluarYa" class="btn-primary">Ya, keluar</button>
+    </div>
+  </dialog>
+
+  <!-- KONFIRMASI KIRIM ABSENSI -->
   <dialog id="modalKonfirmasi">
     <h2 style="margin-top:0;">Konfirmasi Pengiriman</h2>
     <div id="konfirmasiRingkasan"></div>
@@ -206,7 +221,7 @@
     </div>
   </dialog>
 
-  <script src="app-core.js?v=6.4"></script>
+  <script src="app-core.js?v=6.5"></script>
   <script src="app-pekerja.js?v=6.5"></script>
   <script src="app-kirim.js?v=6.8"></script>
 </body>

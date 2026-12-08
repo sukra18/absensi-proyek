@@ -1094,3 +1094,68 @@ html:not(.sesi-ada) #sesiLoading {
 html.sesi-ada #pinSection {
   display: none;
 }
+
+/* Overlay navigasi pindah halaman + kotak status halaman riwayat */
+.overlay-nav {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 12px;
+  background: rgba(243, 244, 246, 0.9);
+  color: #374151;
+  font-weight: 700;
+  text-align: center;
+  padding: 24px;
+}
+
+.spinner {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 4px solid #d1d5db;
+  border-top-color: var(--primary);
+  display: block;
+  animation: spinnerPutar 0.8s linear infinite;
+}
+
+@keyframes spinnerPutar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}
+
+.state-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+  padding: 28px 16px;
+  color: var(--muted);
+}
+
+.state-box strong {
+  color: var(--text);
+  font-size: var(--fs-isi);
+}
+
+.state-ikon {
+  font-size: 34px;
+  color: var(--muted);
+  line-height: 1;
+}
+
+.btn-state-aksi {
+  width: auto;
+  margin-top: 10px;
+}

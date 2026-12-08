@@ -7,6 +7,38 @@ let riwayatRingkasan = null;
 let riwayatMandor = [];
 let modeTampil = "tanggal";   // "tanggal" | "pekerja"
 
+// Kotak status inline di area daftar: kosong / error / tidak cocok filter.
+// (pengganti alert untuk hasil riwayat; banner tetap untuk galat input)
+function tampilStateRiwayat(jenis) {
+  const el = $("daftarRiwayat");
+  if (!el) return;
+  const kotak = {
+    kosong: `<i class="bi bi-calendar-x state-ikon" aria-hidden="true"></i>
+      <strong>Tidak ada absensi pada rentang ini</strong>
+      <span>Coba rentang tanggal lain, lalu tekan Tampilkan.</span>`,
+    error: `<i class="bi bi-wifi-off state-ikon" aria-hidden="true"></i>
+      <strong>Riwayat tidak bisa dimuat</strong>
+      <span>Periksa sinyal internet, lalu coba lagi.</span>
+      <button type="button" class="btn-primary btn-state-aksi" onclick="muatRiwayat()">
+        <i class="bi bi-arrow-clockwise"></i> Coba lagi
+      </button>`,
+    filter: `<i class="bi bi-search state-ikon" aria-hidden="true"></i>
+      <strong>Tidak ada yang cocok</strong>
+      <span>Coba kata kunci atau mandor lain.</span>`,
+  };
+  el.innerHTML = `<div class="state-box">${kotak[jenis] || kotak.filter}</div>`;
+  const j = $("jumlahBaris");
+  if (j) j.textContent = 0;
+}
+
+function stateLoadingRiwayat(teks) {
+  const el = $("daftarRiwayat");
+  if (!el) return;
+  el.innerHTML = `<div class="state-box"><span class="spinner" aria-hidden="true"></span><span>${esc(teks || "Memuat riwayat…")}</span></div>`;
+  const j = $("jumlahBaris");
+  if (j) j.textContent = "…";
+}
+
 // Mulai halaman riwayat: PIN sudah diverifikasi di halaman absensi
 async function mulaiRiwayat() {
   $('alertBox').style.display = 'none';
@@ -14,8 +46,10 @@ async function mulaiRiwayat() {
     isiMingguIni();
     $('mainSection').classList.remove('hidden');
     tutupSesiLoading();
+    tutupOverlay();
     await muatRiwayat();
   } catch (err) {
+    tutupOverlay();
     gagalSesiLoading();
     notif(`Gagal memuat: ${err.message || 'gangguan sinyal'}.`, false);
   }
@@ -46,6 +80,9 @@ async function muatRiwayat() {
   const btn = $('btnMuat');
   btn.disabled = true;
   btn.innerHTML = `<i class="bi bi-hourglass-split"></i> Memuat...`;
+  const kartu = $('cardDaftar');
+  if (kartu) kartu.style.display = 'block';
+  stateLoadingRiwayat();
 
   try {
     const proyekFilter = $('selectProyekFilter') ? $('selectProyekFilter').value : '';
@@ -55,6 +92,7 @@ async function muatRiwayat() {
     );
 
     if (data.status !== "success") {
+      tampilStateRiwayat("error");
       return notif(data.message || "Gagal memuat riwayat.", false);
     }
 
@@ -74,11 +112,12 @@ async function muatRiwayat() {
     $('cardDaftar').style.display = 'block';
 
     if (!riwayatData.length) {
-      notif("Tidak ada data absensi pada rentang tanggal ini.", false);
+      tampilStateRiwayat("kosong");
     } else {
       $('alertBox').style.display = 'none';
     }
   } catch (err) {
+    tampilStateRiwayat("error");
     notif(`Gagal memuat: ${err.message || 'gangguan sinyal'}.`, false);
   } finally {
     btn.disabled = false;
@@ -140,7 +179,7 @@ function renderRiwayat() {
   $('jumlahBaris').textContent = hasil.length;
 
   if (!hasil.length) {
-    $('daftarRiwayat').innerHTML = `<p style="color:var(--muted); text-align:center;">Tidak ada data yang cocok dengan filter.</p>`;
+    tampilStateRiwayat("filter");
     return;
   }
 
@@ -315,9 +354,11 @@ function bersihkanCari() {
 }
 
 function keluarRiwayat() {
-  if (!confirm("Keluar ke halaman absensi?")) return;
-  try { sessionStorage.removeItem("absensi_pin"); } catch (e) {}
-  location.href = "index.html";
+  bukaKonfirmasiKeluar("Keluar ke halaman absensi? Sesi PIN akan ditutup dan harus masuk lagi.", () => {
+    try { sessionStorage.removeItem("absensi_pin"); } catch (e) {}
+    bukaOverlay("Membuka form absensi…");
+    location.href = "index.html";
+  });
 }
 
 // Auto masuk bila PIN sudah tersimpan di sesi tab ini

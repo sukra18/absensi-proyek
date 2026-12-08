@@ -323,9 +323,60 @@ async function onTanggalChange() {
   }
 }
 
+// Overlay layar penuh untuk transisi pindah halaman (pengganti kedip halaman kosong)
+function bukaOverlay(teks) {
+  const o = $("overlayNavigasi");
+  if (!o) return;
+  const t = $("overlayTeks");
+  if (t) t.textContent = teks || "Memuat…";
+  o.style.display = "flex";
+}
+
+function tutupOverlay() {
+  const o = $("overlayNavigasi");
+  if (o) o.style.display = "none";
+}
+
+// Klik Riwayat: tampilkan overlay seketika, lalu pindah halaman
+function keRiwayat(e) {
+  if (e) e.preventDefault();
+  bukaOverlay("Membuka riwayat…");
+  location.href = "riwayat.html";
+}
+
+// Konfirmasi keluar via dialog aplikasi (pengganti confirm bawaan browser)
+function bukaKonfirmasiKeluar(pesan, lanjut) {
+  const m = $("modalKeluar");
+  if (!m) {
+    lanjut();
+    return;
+  }
+  const t = $("keluarPesan");
+  if (t) t.textContent = pesan;
+  const ok = $("btnKeluarYa");
+  if (ok) {
+    ok.onclick = () => {
+      m.close();
+      lanjut();
+    };
+  }
+  if (typeof m.showModal === "function") {
+    m.showModal();
+    const b = $("btnKeluarBatal");
+    if (b) b.focus();
+  } else {
+    m.setAttribute("open", "");
+  }
+}
+
+function tutupKonfirmasiKeluar() {
+  const m = $("modalKeluar");
+  if (m) m.close();
+}
+
 // Helper Logout / Keluar & Ganti PIN
 function logout() {
-  if (confirm("Apakah Anda yakin ingin keluar dari form absensi?")) {
+  bukaKonfirmasiKeluar("Keluar dari form absensi? PIN harus dimasukkan lagi untuk mengisi absensi.", () => {
     currentPin = "";
     try { sessionStorage.removeItem("absensi_pin"); } catch (e) {}
     document.documentElement.classList.remove("sesi-ada");
@@ -339,7 +390,7 @@ function logout() {
     $('mainSection').classList.add('hidden');
     $('pinSection').classList.remove('hidden');
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
+  });
 }
 
 

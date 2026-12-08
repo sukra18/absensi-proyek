@@ -9,7 +9,7 @@
   <meta http-equiv="Expires" content="0">
   <title>Riwayat Absensi</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-  <link rel="stylesheet" href="style.css?v=6.2">
+  <link rel="stylesheet" href="style.css?v=6.4">
   <link rel="stylesheet" href="style-riwayat.css?v=1.2">
   <script>
     // Sesi dibuka di halaman absensi. Tanpa sesi -> ke sana; dengan sesi -> cegah kedip.
@@ -24,6 +24,11 @@
 </head>
 
 <body>
+
+  <div id="overlayNavigasi" class="overlay-nav" role="status" aria-live="polite">
+    <span class="spinner" aria-hidden="true"></span>
+    <span id="overlayTeks">Memuat…</span>
+  </div>
 
   <div class="container">
     <div id="alertBox" class="alert"></div>
@@ -108,8 +113,18 @@
     </div>
   </div>
 
-  <script src="app-core.js?v=6.4"></script>
-  <script src="app-riwayat.js?v=3.0"></script>
+  <!-- MODAL KONFIRMASI KELUAR -->
+  <dialog id="modalKeluar" aria-labelledby="keluarJudul">
+    <h2 id="keluarJudul" style="margin-top:0;">Keluar?</h2>
+    <p id="keluarPesan" style="margin:0 0 16px;"></p>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+      <button type="button" id="btnKeluarBatal" class="btn-secondary" onclick="tutupKonfirmasiKeluar()">Batal</button>
+      <button type="button" id="btnKeluarYa" class="btn-primary">Ya, keluar</button>
+    </div>
+  </dialog>
+
+  <script src="app-core.js?v=6.5"></script>
+  <script src="app-riwayat.js?v=3.1"></script>
 </body>
 
 </html>
