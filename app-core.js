@@ -10,6 +10,7 @@ let isTambahMandor = false;
 let operatorPerMandor = {};
 let isAdmin = false;
 let bidangAkses = "";   // "Sipil" | "ME" untuk pelaksana, kosong untuk admin
+let navSengaja = false; // true saat pindah halaman internal (Riwayat/Keluar): penjaga keluar tidak memicu dialog browser
 
 // Tanggal default = hari ini (WIB) — pakai tanggal lokal, jangan toISOString (UTC)
 function getTodayStr() {
@@ -170,11 +171,21 @@ function pasangIndikatorSinyal() {
   perbarui();
 }
 
-// Peringatan jika ada perubahan belum terkirim saat menutup halaman
+// Peringatan jika ada perubahan belum terkirim saat menutup halaman.
+// Hanya edit asli yang dihitung — pekerja "Belum Absen" yang belum disentuh
+// tidak memicu dialog (dulu: isWorkerChanged menganggapnya berubah).
 function pasangPenjagaKeluar() {
   window.addEventListener("beforeunload", e => {
+    if (navSengaja) return;
     if (typeof pekerjaTampil === "undefined" || !pekerjaTampil.length) return;
-    const ada = pekerjaTampil.some(p => typeof isWorkerChanged === "function" && isWorkerChanged(p));
+    if (typeof cekStatusPerubahan !== "function") return;
+    const ada = pekerjaTampil.some(p => {
+      if (p.sudah_absen) return cekStatusPerubahan(p) === "ubah";
+      return p.status_hadir !== 1 ||
+        Number(p.jam_lembur || 0) !== 0 ||
+        Number(p.uang_makan || 0) !== 0 ||
+        String(p.catatan || "").trim() !== "";
+    });
     if (!ada) return;
     e.preventDefault();
     e.returnValue = "Ada absensi yang belum dikirim. Yakin ingin keluar?";
@@ -347,6 +358,7 @@ function keRiwayat(e) {
 // navigasi yang gagal total — bila berhasil, timer ikut musnah bersama
 // halaman asal dan overlay di halaman tujuan yang menutup (mulaiRiwayat).
 function pindahHalaman(url, teks) {
+  navSengaja = true;
   bukaOverlay(teks);
   setTimeout(() => {
     tutupOverlay();
@@ -355,8 +367,11 @@ function pindahHalaman(url, teks) {
   location.href = url;
 }
 
-// Kembali via tombol Back browser (halaman asal di-restore): overlay ditutup
-window.addEventListener("pageshow", () => tutupOverlay());
+// Kembali via tombol Back browser (halaman asal di-restore): overlay ditutup, penjaga keluar aktif lagi
+window.addEventListener("pageshow", () => {
+  navSengaja = false;
+  tutupOverlay();
+});
 
 // Konfirmasi keluar via dialog aplikasi (pengganti confirm bawaan browser)
 function bukaKonfirmasiKeluar(pesan, lanjut) {
