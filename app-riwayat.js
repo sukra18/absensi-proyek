@@ -356,8 +356,7 @@ function bersihkanCari() {
 function keluarRiwayat() {
   bukaKonfirmasiKeluar("Keluar ke halaman absensi? Sesi PIN akan ditutup dan harus masuk lagi.", () => {
     try { sessionStorage.removeItem("absensi_pin"); } catch (e) {}
-    bukaOverlay("Membuka form absensi…");
-    location.href = "index.html";
+    pindahHalaman("index.html", "Membuka form absensi…");
   });
 }
 

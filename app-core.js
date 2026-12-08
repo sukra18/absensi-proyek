@@ -340,9 +340,23 @@ function tutupOverlay() {
 // Klik Riwayat: tampilkan overlay seketika, lalu pindah halaman
 function keRiwayat(e) {
   if (e) e.preventDefault();
-  bukaOverlay("Membuka riwayat…");
-  location.href = "riwayat.html";
+  pindahHalaman("riwayat.html", "Membuka riwayat…");
 }
+
+// Pindah halaman dengan overlay. ponytail: timeout 10 detik hanya untuk
+// navigasi yang gagal total — bila berhasil, timer ikut musnah bersama
+// halaman asal dan overlay di halaman tujuan yang menutup (mulaiRiwayat).
+function pindahHalaman(url, teks) {
+  bukaOverlay(teks);
+  setTimeout(() => {
+    tutupOverlay();
+    notif("Halaman belum terbuka. Periksa sinyal, lalu coba lagi.", false);
+  }, 10000);
+  location.href = url;
+}
+
+// Kembali via tombol Back browser (halaman asal di-restore): overlay ditutup
+window.addEventListener("pageshow", () => tutupOverlay());
 
 // Konfirmasi keluar via dialog aplikasi (pengganti confirm bawaan browser)
 function bukaKonfirmasiKeluar(pesan, lanjut) {
