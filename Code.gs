@@ -665,6 +665,12 @@ function handleTambahPekerja(payload, auth) {
       } catch (_) {}
     }
 
+    // Pekerja baru bisa mengisi baris yang sedang disembunyikan Rekap_Mingguan
+    // (mis. filter mandor lain). Rapikan agar baris tampil/tersembunyi ikut baru.
+    try {
+      rapikanBarisRekap();
+    } catch (_) {}
+
     return jsonRes({
       status: "success",
       message: "Pekerja baru berhasil didaftarkan.",
@@ -1028,12 +1034,13 @@ function rapikanBarisRekap() {
   if (mulaiKosong <= AKHIR) sh.hideRows(mulaiKosong, AKHIR - mulaiKosong + 1);
 }
 
-// Pemicu sederhana: jalan otomatis saat dropdown filter mana pun diubah.
+// Pemicu sederhana: jalan otomatis saat dropdown filter atau Master_Pekerja berubah.
 function onEdit(e) {
   try {
     if (!e || !e.range) return;
-    const sh = e.range.getSheet();
-    if (sh.getName() !== REKAP.SHEET) return;
+    const nama = e.range.getSheet().getName();
+    if (nama === CONFIG.SHEET_MASTER) return rapikanBarisRekap(); // pekerja baru/mutasi
+    if (nama !== REKAP.SHEET) return;
     const baris = e.range.getRow();
     const kolom = e.range.getColumn();
     // F3 (proyek), F4 (mandor), F6 (bidang)
