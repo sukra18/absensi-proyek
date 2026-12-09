@@ -255,7 +255,7 @@ async function verifikasiPin() {
 
     operatorPerMandor = data.operator_per_mandor || {};
     bidangAkses = data.bidang_terkunci || "";
-    isAdmin = Boolean(data.is_admin || pin === "9281");
+    isAdmin = Boolean(data.is_admin);
     $('selectProyek').innerHTML = daftarProyek.map(p => `<option value="${esc(p.nama_proyek)}">${esc(p.nama_proyek)}</option>`).join('');
 
     const labelP = $('labelProyek');

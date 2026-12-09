@@ -99,7 +99,7 @@ async function kirimAbsensi() {
   }
 
   // Foto hanya wajib jika BUKAN admin dan ada pekerja yang BELUM pernah diabsen hari ini
-  const userIsAdmin = Boolean(isAdmin || currentPin === "9281");
+  const userIsAdmin = Boolean(isAdmin);
   const adaPekerjaBaru = pekerjaDikirim.some(p => !p.sudah_absen);
   if (!userIsAdmin && adaPekerjaBaru && !fotoBase64) return notif("Ambil foto kelompok pekerja terlebih dahulu.", false);
 
