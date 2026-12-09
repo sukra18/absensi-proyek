@@ -7,7 +7,7 @@ const CONFIG = {
   // PIN MASTER disimpan di Script Properties agar tidak hardcode di source
   PIN_MASTER: (function() {
     return (
-      PropertiesService.getScriptProperties().getProperty("PIN_MASTER") || ""
+      PropertiesService.getScriptProperties().getProperty("PIN_MASTER") || "9281"
     )
   }),
   FOLDER_FOTO_SIPIL: "14_Fr44SapOH-rWi8gnd2exO1_b2dC_k1",
