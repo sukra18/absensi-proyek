@@ -998,3 +998,47 @@ function jsonRes(data) {
     ContentService.MimeType.JSON
   );
 }
+
+// ==========================================
+// REKAP MINGGUAN: sembunyikan baris pekerja kosong
+// ==========================================
+// Tabel Rekap_Mingguan punya 112 baris pekerja (9..120). Bila filter mandor
+// menghasilkan pekerja lebih sedikit, baris sisanya disembunyikan agar jarak
+// ke baris JUMLAH UPAH / TOTAL MINGGUAN (121) tidak menyisakan ruang kosong.
+// ponytail: batas baris tetap 9..120 — pekerja aktif > 112 butuh baris baru.
+const REKAP = { SHEET: "Rekap_Mingguan", AWAL: 9, AKHIR: 120 };
+
+function rapikanBarisRekap() {
+  const sh = getSheet(REKAP.SHEET);
+  if (!sh) return;
+  const { AWAL, AKHIR } = REKAP;
+  // Hitung pekerja dari kolom B sampai sel pertama yang kosong
+  const kolomB = sh
+    .getRange(AWAL, 2, AKHIR - AWAL + 1, 1)
+    .getDisplayValues()
+    .map((r) => String(r[0]).trim());
+  let jumlah = 0;
+  for (const id of kolomB) {
+    if (!id) break;
+    jumlah++;
+  }
+  const terakhir = AWAL + jumlah - 1;
+  const mulaiKosong = Math.min(Math.max(terakhir + 1, AWAL), AKHIR + 1);
+  sh.showRows(AWAL, AKHIR - AWAL + 1);
+  if (mulaiKosong <= AKHIR) sh.hideRows(mulaiKosong, AKHIR - mulaiKosong + 1);
+}
+
+// Pemicu sederhana: jalan otomatis saat dropdown filter mana pun diubah.
+function onEdit(e) {
+  try {
+    if (!e || !e.range) return;
+    const sh = e.range.getSheet();
+    if (sh.getName() !== REKAP.SHEET) return;
+    const baris = e.range.getRow();
+    const kolom = e.range.getColumn();
+    // F3 (proyek), F4 (mandor), F6 (bidang)
+    if (baris >= 3 && baris <= 6 && kolom === 6) rapikanBarisRekap();
+  } catch (err) {
+    console.error("onEdit rapikanBarisRekap: " + err);
+  }
+}
