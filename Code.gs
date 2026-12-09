@@ -1,8 +1,4 @@
-// ==========================================
 // KONFIGURASI SISTEM ABSENSI
-// ==========================================
-// KONFIGURASI SISTEM ABSENSI
-// ==========================================
 const CONFIG = {
   // PIN MASTER disimpan di Script Properties agar tidak hardcode di source
   PIN_MASTER: (function() {
@@ -57,10 +53,7 @@ function isTanggalMerah(tglStr) {
   return new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay() === 0;
 }
 
-/**
- * Helper Verifikasi PIN (Mendukung PIN Khusus Per Proyek di Tab Master_Proyek & PIN Master Admin)
- * Dilengkapi Rate Limiting berbasis CacheService untuk Mencegah Brute Force PIN
- */
+/** Verifikasi PIN: PIN master / PIN proyek + rate-limit CacheService (10x gagal = kunci 5 menit). */
 function verifikasiAksesPin(pinInput) {
   const pin = String(pinInput || "").trim();
   if (!pin) return { valid: false, message: "PIN belum diisi." };
@@ -151,17 +144,12 @@ function verifikasiAksesPin(pinInput) {
   };
 }
 
-/**
- * 1. GET: Ambil Daftar Proyek & Pekerja Aktif + Status Absen Hari Ini
- */
+/** GET: daftar proyek + pekerja aktif + status absen tanggal diminta. */
 function doGet(e) {
   try {
     const auth = verifikasiAksesPin(e.parameter.pin);
     if (!auth.valid) {
-      return jsonRes({
-        status: "error",
-        message: auth.message || "PIN Proyek salah.",
-      });
+      return gagal(auth.message || "PIN Proyek salah.");
     }
 
     // Mode khusus: riwayat absensi rentang tanggal (read-only)
@@ -295,42 +283,27 @@ function doGet(e) {
       operator_per_mandor: operatorPerMandor,
     });
   } catch (err) {
-    return jsonRes({
-      status: "error",
-      message: "Gagal memuat data: " + err.message,
-    });
+    return gagal("Gagal memuat data: " + err.message);
   }
 }
 
-/**
- * 1b. GET mode=riwayat: Daftar absensi dalam rentang tanggal (read-only)
- * Parameter: pin, dari, sampai (yyyy-MM-dd)
- */
+/** GET mode=riwayat: absensi rentang tanggal (read-only). Bidang dari Master_Pekerja (kolom J), kunci ID+Proyek. */
 function handleRiwayat(auth, param) {
   const dari = String(param.dari || "").trim();
   const sampai = String(param.sampai || dari).trim();
 
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dari) || !/^\d{4}-\d{2}-\d{2}$/.test(sampai)) {
-    return jsonRes({
-      status: "error",
-      message: "Format tanggal harus yyyy-MM-dd.",
-    });
+    return gagal("Format tanggal harus yyyy-MM-dd.");
   }
   if (dari > sampai) {
-    return jsonRes({
-      status: "error",
-      message: "Tanggal awal tidak boleh melebihi tanggal akhir.",
-    });
+    return gagal("Tanggal awal tidak boleh melebihi tanggal akhir.");
   }
 
   // Batasi rentang maksimal 31 hari agar tidak membebani server
   const selisihHari =
     (new Date(sampai + "T00:00:00Z") - new Date(dari + "T00:00:00Z")) / 86400000;
   if (selisihHari > 31) {
-    return jsonRes({
-      status: "error",
-      message: "Rentang maksimal 31 hari.",
-    });
+    return gagal("Rentang maksimal 31 hari.");
   }
 
   // Proyek yang boleh dilihat. Pelaksana terkunci ke proyeknya sendiri;
@@ -339,13 +312,13 @@ function handleRiwayat(auth, param) {
   if (!auth.isAdmin) {
     proyekDiminta = auth.proyekFilter || "";
     if (!proyekDiminta) {
-      return jsonRes({ status: "error", message: "PIN tidak terhubung ke proyek mana pun." });
+      return gagal("PIN tidak terhubung ke proyek mana pun.");
     }
   }
 
   const sheetLog = getSheet(CONFIG.SHEET_LOG);
   if (!sheetLog) {
-    return jsonRes({ status: "error", message: "Sheet log tidak ditemukan." });
+    return gagal("Sheet log tidak ditemukan.");
   }
 
   const logData = sheetLog.getDataRange().getValues();
@@ -470,59 +443,43 @@ function handleRiwayat(auth, param) {
   });
 }
 
-/**
- * 2. POST: Terima Data Absensi & Tambah Pekerja Baru
- */
+/** POST: dispatch tambah_pekerja / kirim_absensi. Pelaksana hanya proyek sendiri. */
 function doPost(e) {
   try {
     const payload = JSON.parse(e.postData.contents);
 
     const auth = verifikasiAksesPin(payload.pin);
     if (!auth.valid) {
-      return jsonRes({
-        status: "error",
-        message: auth.message || "PIN Proyek tidak valid.",
-      });
+      return gagal(auth.message || "PIN Proyek tidak valid.");
     }
 
     // Proteksi Server: Pelaksana dilarang memanipulasi proyek orang lain
     if (!auth.isAdmin) {
       if (payload.nama_proyek && payload.nama_proyek !== auth.proyekFilter) {
-        return jsonRes({
-          status: "error",
-          message: "Akses ditolak: bukan proyek Anda.",
-        });
+        return gagal("Akses ditolak: bukan proyek Anda.");
       }
       if (
         payload.proyek_default &&
         payload.proyek_default !== auth.proyekFilter
       ) {
-        return jsonRes({
-          status: "error",
-          message: "Akses ditolak: bukan proyek Anda.",
-        });
+        return gagal("Akses ditolak: bukan proyek Anda.");
       }
     }
 
     if (payload.action === "tambah_pekerja")
       return handleTambahPekerja(payload, auth);
     if (payload.action === "kirim_absensi") return handleKirimAbsensi(payload, auth);
-    return jsonRes({ status: "error", message: "Aksi tidak dikenali." });
+    return gagal("Aksi tidak dikenali.");
   } catch (err) {
-    return jsonRes({
-      status: "error",
-      message: "Gangguan server: " + err.message,
-    });
+    return gagal("Gangguan server: " + err.message);
   }
 }
 
-/**
- * TAMBAH PEKERJA BARU (Ke Tab Master_Pekerja)
- */
+/** Tambah pekerja baru ke Master_Pekerja (ID otomatis, anti-duplikat per proyek). */
 function handleTambahPekerja(payload, auth) {
   const namaPekerja = sanitizeText(payload.nama_pekerja);
   if (!namaPekerja)
-    return jsonRes({ status: "error", message: "Nama pekerja wajib diisi." });
+    return gagal("Nama pekerja wajib diisi.");
 
   const lock = LockService.getScriptLock();
   try {
@@ -541,10 +498,7 @@ function handleTambahPekerja(payload, auth) {
     if (idDiminta) {
       const ada = allIds.some((r) => String(r[0] || "").trim() === idDiminta);
       if (!ada) {
-        return jsonRes({
-          status: "error",
-          message: `ID ${idDiminta} tidak ditemukan di Master_Pekerja.`,
-        });
+        return gagal(`ID ${idDiminta} tidak ditemukan di Master_Pekerja.`);
       }
       newId = idDiminta;
     } else {
@@ -601,10 +555,7 @@ function handleTambahPekerja(payload, auth) {
         String(r[3] || "").trim() === proyekInput
     );
     if (sudahAda) {
-      return jsonRes({
-        status: "error",
-        message: `${namaPekerja} (${newId}) sudah terdaftar di ${proyekInput}.`,
-      });
+      return gagal(`${namaPekerja} (${newId}) sudah terdaftar di ${proyekInput}.`);
     }
 
     const newRow = [
@@ -695,10 +646,7 @@ function handleTambahPekerja(payload, auth) {
   }
 }
 
-/**
- * SIMPAN ABSENSI HARIAN (ANTI DUPLIKAT DENGAN SISTEM UPSERT)
- * auth dipakai untuk menolak item di luar bidang PIN.
- */
+/** Kirim absensi harian: upsert per ID+Proyek+tanggal, foto di luar lock. */
 function handleKirimAbsensi(payload, auth) {
   // Peta bidang per pekerja (kunci ID+Proyek) — hanya untuk validasi akses.
   const bidangPerKunci = {};
@@ -718,10 +666,7 @@ function handleKirimAbsensi(payload, auth) {
     for (let i = 0; i < daftarCek.length; i++) {
       const idCek = String((daftarCek[i] || {}).id_pekerja || "").trim();
       if (!cocokBidang(bidangPerKunci[`${idCek}___${prKirim}`], auth.bidangFilter)) {
-        return jsonRes({
-          status: "error",
-          message: "Akses ditolak: pekerja bukan bagian bidang Anda.",
-        });
+        return gagal("Akses ditolak: pekerja bukan bagian bidang Anda.");
       }
     }
   }
@@ -740,15 +685,12 @@ function handleKirimAbsensi(payload, auth) {
 
   const daftar = payload.daftar_absensi || [];
   if (!daftar.length)
-    return jsonRes({ status: "error", message: "Daftar absensi kosong." });
+    return gagal("Daftar absensi kosong.");
 
   // 1. Validasi Ukuran Foto Base64 (Maksimal 6 MB untuk cegah DoS kuota Drive)
   const fotoStr = String(payload.foto_base64 || "");
   if (fotoStr.length > 8 * 1024 * 1024) {
-    return jsonRes({
-      status: "error",
-      message: "Ukuran foto terlalu besar. Silakan ambil ulang foto.",
-    });
+    return gagal("Ukuran foto terlalu besar. Silakan ambil ulang foto.");
   }
 
   // Simpan foto ke Google Drive DILUAR LOCK (agar upload foto tidak memblokir antrean server)
@@ -893,9 +835,7 @@ function handleKirimAbsensi(payload, auth) {
   }
 }
 
-/**
- * HELPER: Format Nilai Tanggal Apapun ke YYYY-MM-DD
- */
+/** Format tanggal apa pun ke yyyy-MM-dd. */
 function formatTglStr(val) {
   if (!val) return "";
   if (val instanceof Date)
@@ -914,9 +854,7 @@ function formatTglStr(val) {
   return s;
 }
 
-/**
- * HELPER: Ambil / Buat Folder Foto di Google Drive
- */
+/** Folder foto Drive: coba FOLDER_FOTO_SIPIL -> FOLDER_FOTO_ME -> folder default. */
 function getFolderBukti() {
   // Pilih folder berdasarkan config FOLDER_FOTO_SIPIL / FOLDER_FOTO_ME
   if (CONFIG.FOLDER_FOTO_SIPIL && CONFIG.FOLDER_FOTO_SIPIL.trim()) {
@@ -935,9 +873,7 @@ function getFolderBukti() {
   return folders.hasNext() ? folders.next() : DriveApp.createFolder(folderName);
 }
 
-/**
- * HELPER: Simpan Foto Base64 ke Google Drive
- */
+/** Simpan foto base64 ke Drive, hasil URL atau "-"/pesan gagal. */
 function simpanFotoKeDrive(base64, namaProyek, tanggal, jamWib) {
   try {
     const cleanBase64 = base64.includes(",") ? base64.split(",")[1] : base64;
@@ -966,9 +902,7 @@ function simpanFotoKeDrive(base64, namaProyek, tanggal, jamWib) {
   }
 }
 
-/**
- * HELPER: Cari Baris Terakhir yang Terisi Data (Bebas dari Baris Kosong Berborder)
- */
+/** Baris terakhir terisi di kolom tsb (bebas border kosong). */
 function getActualLastRow(sheet, col = 1) {
   const vals = sheet.getRange(1, col, sheet.getMaxRows(), 1).getValues();
   for (let i = vals.length - 1; i >= 0; i--) {
@@ -978,10 +912,7 @@ function getActualLastRow(sheet, col = 1) {
   return 1;
 }
 
-/**
- * HELPER KEAMANAN: Sanitasi String untuk Mencegah Formula Injection & Batasi Panjang Teks (DoS Payload)
- * Jika string diawali =, +, -, @, sisipkan tanda kutip (') di depan agar diperlakukan sebagai teks murni
- */
+/** Sanitasi teks: potong panjang, cegah injeksi formula (= + - @). */
 function sanitizeText(val, maxLen = 200) {
   if (val === null || val === undefined) return "";
   let str = String(val).trim();
@@ -996,22 +927,23 @@ function sanitizeText(val, maxLen = 200) {
   return str;
 }
 
-/**
- * HELPER KEAMANAN: Validasi dan Pembatasan Nilai Input
- */
+/** Batasi angka ke rentang [min,max], fallback defaultVal bila NaN. */
 function clampNumber(val, min, max, defaultVal = 0) {
   const num = Number(val);
   if (isNaN(num)) return defaultVal;
   return Math.min(Math.max(num, min), max);
 }
 
-/**
- * HELPER: Format Output JSON
- */
+/** Output JSON. */
 function jsonRes(data) {
   return ContentService.createTextOutput(JSON.stringify(data)).setMimeType(
     ContentService.MimeType.JSON
   );
+}
+
+// Respons error singkat: gagal("pesan") == jsonRes({status:"error",message:"pesan"})
+function gagal(pesan) {
+  return jsonRes({ status: "error", message: pesan });
 }
 
 // ==========================================
