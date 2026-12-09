@@ -1,15 +1,16 @@
 // ==========================================
 // KONFIGURASI SISTEM ABSENSI
 // ==========================================
+// KONFIGURASI SISTEM ABSENSI
+// ==========================================
 const CONFIG = {
-  // PIN Master disimpan di Script Properties agar tidak hardcode di source
-  // Setup: Apps Script Editor → Project Settings → Script Properties → tambah key PIN_MASTER value 9281
+  // PIN MASTER disimpan di Script Properties agar tidak hardcode di source
   get PIN_MASTER() {
     return (
       PropertiesService.getScriptProperties().getProperty("PIN_MASTER") || ""
-    );
-  },
-  FOLDER_FOTO_ID: "1W5G8yEWt2a2_2m77p1_MaG1bhuS3r7l-",
+    ),
+  FOLDER_FOTO_SIPIL: "14_Fr44SapOH-rWi8gnd2exO1_b2dC_k1",
+  FOLDER_FOTO_ME:    "16Ux2VeyowoFGoouagKKlhMBSnp28P6OJ",
   SHEET_PROYEK: "Master_Proyek",
   SHEET_MASTER: "Master_Pekerja",
   SHEET_LOG: "Log_Absensi",
@@ -916,11 +917,18 @@ function formatTglStr(val) {
  * HELPER: Ambil / Buat Folder Foto di Google Drive
  */
 function getFolderBukti() {
-  if (CONFIG.FOLDER_FOTO_ID && CONFIG.FOLDER_FOTO_ID.trim()) {
+  // Pilih folder berdasarkan config FOLDER_FOTO_SIPIL / FOLDER_FOTO_ME
+  if (CONFIG.FOLDER_FOTO_SIPIL && CONFIG.FOLDER_FOTO_SIPIL.trim()) {
     try {
-      return DriveApp.getFolderById(CONFIG.FOLDER_FOTO_ID.trim());
+      return DriveApp.getFolderById(CONFIG.FOLDER_FOTO_SIPIL.trim());
     } catch (_) {}
   }
+  if (CONFIG.FOLDER_FOTO_ME && CONFIG.FOLDER_FOTO_ME.trim()) {
+    try {
+      return DriveApp.getFolderById(CONFIG.FOLDER_FOTO_ME.trim());
+    } catch (_) {}
+  }
+  // Fallback: folder default (jika config belum diisi)
   const folderName = "Foto_Absensi_Proyek";
   const folders = DriveApp.getFoldersByName(folderName);
   return folders.hasNext() ? folders.next() : DriveApp.createFolder(folderName);
