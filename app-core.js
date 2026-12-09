@@ -174,19 +174,22 @@ function pasangIndikatorSinyal() {
 // Peringatan jika ada perubahan belum terkirim saat menutup halaman.
 // Hanya edit asli yang dihitung — pekerja "Belum Absen" yang belum disentuh
 // tidak memicu dialog (dulu: isWorkerChanged menganggapnya berubah).
+function adaEditBelumTerkirim() {
+  if (typeof pekerjaTampil === "undefined" || !pekerjaTampil.length) return false;
+  if (typeof cekStatusPerubahan !== "function") return false;
+  return pekerjaTampil.some(p => {
+    if (p.sudah_absen) return cekStatusPerubahan(p) === "ubah";
+    return p.status_hadir !== 1 ||
+      Number(p.jam_lembur || 0) !== 0 ||
+      Number(p.uang_makan || 0) !== 0 ||
+      String(p.catatan || "").trim() !== "";
+  });
+}
+
 function pasangPenjagaKeluar() {
   window.addEventListener("beforeunload", e => {
     if (navSengaja) return;
-    if (typeof pekerjaTampil === "undefined" || !pekerjaTampil.length) return;
-    if (typeof cekStatusPerubahan !== "function") return;
-    const ada = pekerjaTampil.some(p => {
-      if (p.sudah_absen) return cekStatusPerubahan(p) === "ubah";
-      return p.status_hadir !== 1 ||
-        Number(p.jam_lembur || 0) !== 0 ||
-        Number(p.uang_makan || 0) !== 0 ||
-        String(p.catatan || "").trim() !== "";
-    });
-    if (!ada) return;
+    if (!adaEditBelumTerkirim()) return;
     e.preventDefault();
     e.returnValue = "Ada absensi yang belum dikirim. Yakin ingin keluar?";
     return e.returnValue;
@@ -348,10 +351,16 @@ function tutupOverlay() {
   if (o) o.style.display = "none";
 }
 
-// Klik Riwayat: tampilkan overlay seketika, lalu pindah halaman
+// Klik Riwayat: konfirmasi dialog app bila ada edit belum terkirim, lalu pindah
 function keRiwayat(e) {
   if (e) e.preventDefault();
-  pindahHalaman("riwayat.html", "Membuka riwayat…");
+  if (!adaEditBelumTerkirim()) {
+    pindahHalaman("riwayat.html", "Membuka riwayat…");
+    return;
+  }
+  bukaKonfirmasiKeluar("Ada absensi yang belum dikirim. Pindah ke riwayat? Perubahan pada form ini hilang.", () => {
+    pindahHalaman("riwayat.html", "Membuka riwayat…");
+  });
 }
 
 // Pindah halaman dengan overlay. ponytail: timeout 10 detik hanya untuk
