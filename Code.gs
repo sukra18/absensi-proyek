@@ -151,9 +151,14 @@ function doGet(e) {
     // Diagnosa build: status konfigurasi PIN, tanpa membocorkan nilainya.
     if (String(e.parameter.mode || "").trim() === "diagnosa") {
       const pm = String(CONFIG.PIN_MASTER ?? "").trim();
+      let webapp = "", sheet = "";
+      try { webapp = ScriptApp.getService().getUrl() || ""; } catch (_) {}
+      try { sheet = SpreadsheetApp.getActiveSpreadsheet().getName() || ""; } catch (_) {}
       return jsonRes({
         status: "ok",
         build: "2026-12-10-a9277c1",
+        webapp_url: webapp,
+        spreadsheet: sheet,
         pin_master_terisi: pm.length > 0,
         panjang_pin: pm.length,
         ada_spasi: pm !== pm.trim(),
