@@ -154,14 +154,20 @@ function doGet(e) {
       let webapp = "", sheet = "";
       try { webapp = ScriptApp.getService().getUrl() || ""; } catch (_) {}
       try { sheet = SpreadsheetApp.getActiveSpreadsheet().getName() || ""; } catch (_) {}
+      let keys = [];
+      try { keys = PropertiesService.getScriptProperties().getKeys().sort(); } catch (_) {}
       return jsonRes({
         status: "ok",
         build: "2026-12-10-a9277c1",
         webapp_url: webapp,
         spreadsheet: sheet,
+        properti_keys: keys,
         pin_master_terisi: pm.length > 0,
         panjang_pin: pm.length,
         ada_spasi: pm !== pm.trim(),
+        hanya_angka: /^\d+$/.test(pm),
+        mulai_1012: pm.startsWith("1012"),
+        mengandung_baris_baru: pm.indexOf(String.fromCharCode(10)) >= 0 || pm.indexOf(String.fromCharCode(13)) >= 0,
       });
     }
 
