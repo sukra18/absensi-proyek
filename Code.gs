@@ -2,10 +2,10 @@
 const CONFIG = {
   // PIN MASTER disimpan di Script Properties agar tidak hardcode di source
   PIN_MASTER: (function() {
-    return (
-      PropertiesService.getScriptProperties().getProperty("PIN_MASTER") || ""
-    )
-  }),
+      return String(
+        PropertiesService.getScriptProperties().getProperty("PIN_MASTER") || ""
+      )
+    }),
   FOLDER_FOTO_SIPIL: "14_Fr44SapOH-rWi8gnd2exO1_b2dC_k1",
   FOLDER_FOTO_ME:    "16Ux2VeyowoFGoouagKKlhMBSnp28P6OJ",
   SHEET_PROYEK: "Master_Proyek",
