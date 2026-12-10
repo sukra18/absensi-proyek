@@ -147,6 +147,18 @@ function verifikasiAksesPin(pinInput) {
 /** GET: daftar proyek + pekerja aktif + status absen tanggal diminta. */
 function doGet(e) {
   try {
+    // Diagnosa build: status konfigurasi PIN, tanpa membocorkan nilainya.
+    if (String(e.parameter.mode || "").trim() === "diagnosa") {
+      const pm = CONFIG.PIN_MASTER;
+      return jsonRes({
+        status: "ok",
+        build: "2026-12-10-a9277c1",
+        pin_master_terisi: pm.length > 0,
+        panjang_pin: pm.length,
+        ada_spasi: pm !== pm.trim(),
+      });
+    }
+
     const auth = verifikasiAksesPin(e.parameter.pin);
     if (!auth.valid) {
       return gagal(auth.message || "PIN Proyek salah.");
