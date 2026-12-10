@@ -1,7 +1,7 @@
 // app-core.js - Konfig, util, auth, dan muat data master
 // Semua konstanta di paling atas: kalau ada error di bawah, nilai ini sudah terinisialisasi
 // dan tidak memicu "Cannot access X before initialization" (TDZ) yang menutupi error asli.
-const URL_GAS = "https://script.google.com/macros/s/AKfycbws5ZAyiHw5wLzjnHmuRXxYej-sLFlZ2qR9UsY6zsyQRDgdqhCWOYbSNhVBKq-hrdI/exec";
+const URL_GAS = "https://script.google.com/macros/s/AKfycby4IBIRGqU-zStYvk-gz2fGhvJhr7zYxlgk11kc5xmzk56Xlv0KQRkHaWwDYlGOjTo/exec";
 const TIMEOUT_MS = 30000;
 const $ = id => document.getElementById(id);
 

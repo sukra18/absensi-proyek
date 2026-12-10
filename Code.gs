@@ -72,8 +72,9 @@ function verifikasiAksesPin(pinInput) {
     };
   }
 
-  // 1. Cek PIN Master Admin Kantor
-  if (CONFIG.PIN_MASTER && pin === CONFIG.PIN_MASTER) {
+  // 1. Cek PIN Master Admin Kantor (bandingkan sebagai string: property bisa tersimpan sebagai angka)
+  const pinMaster = String(CONFIG.PIN_MASTER ?? "").trim();
+  if (pinMaster && pin === pinMaster) {
     cache.remove(failKey); // Reset percobaan jika berhasil
     return { valid: true, isAdmin: true, proyekFilter: null, pelaksana: null };
   }
@@ -149,7 +150,7 @@ function doGet(e) {
   try {
     // Diagnosa build: status konfigurasi PIN, tanpa membocorkan nilainya.
     if (String(e.parameter.mode || "").trim() === "diagnosa") {
-      const pm = CONFIG.PIN_MASTER;
+      const pm = String(CONFIG.PIN_MASTER ?? "").trim();
       return jsonRes({
         status: "ok",
         build: "2026-12-10-a9277c1",
