@@ -4,3 +4,6 @@
 
 # Folder internal Hermes
 .hermes/
+
+# Backend Apps Script (berisi PIN admin)
+Code.gs
