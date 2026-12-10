@@ -154,12 +154,15 @@ function doGet(e) {
       let webapp = "", sheet = "";
       try { webapp = ScriptApp.getService().getUrl() || ""; } catch (_) {}
       try { sheet = SpreadsheetApp.getActiveSpreadsheet().getName() || ""; } catch (_) {}
+      let scriptId = "";
+      try { scriptId = ScriptApp.getScriptId() || ""; } catch (_) {}
       let keys = [];
       try { keys = PropertiesService.getScriptProperties().getKeys().sort(); } catch (_) {}
       return jsonRes({
         status: "ok",
         build: "2026-12-10-a9277c1",
         webapp_url: webapp,
+        script_id: scriptId,
         spreadsheet: sheet,
         properti_keys: keys,
         pin_master_terisi: pm.length > 0,
