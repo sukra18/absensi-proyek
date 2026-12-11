@@ -6,9 +6,32 @@ function onProyekChange(overrideMandor = "") {
   const info = daftarProyek.find(p => p.nama_proyek === proyek);
   $('inputOperator').value = info ? info.pelaksana_lapangan : "-";
 
-  // Filter bidang hanya untuk admin
+  // Filter bidang: admin semua bidang; pelaksana hanya bidang yang
+  // diizinkan PIN-nya (PIN ME: ME + Workshop; PIN Sipil: Sipil saja).
   const wrapBidang = $('wrapFilterBidang');
-  if (wrapBidang) wrapBidang.style.display = isAdmin ? 'block' : 'none';
+  const selFilter = $('selectFilterBidang');
+  if (wrapBidang) {
+    if (isAdmin) {
+      wrapBidang.style.display = 'block';
+      if (selFilter) {
+        const cur = selFilter.value;
+        selFilter.innerHTML =
+          '<option value="">Semua bidang</option><option value="Sipil">Sipil</option>' +
+          '<option value="ME">ME</option><option value="Workshop">Workshop</option>';
+        if ([...selFilter.options].some(o => o.value === cur)) selFilter.value = cur;
+      }
+    } else if (bidangDiizinkan && bidangDiizinkan.length > 1) {
+      wrapBidang.style.display = 'block';
+      if (selFilter) {
+        const cur = selFilter.value;
+        selFilter.innerHTML = bidangDiizinkan.map(b =>
+          `<option value="${esc(b)}">${esc(b)}</option>`).join('');
+        selFilter.value = bidangDiizinkan.includes(cur) ? cur : bidangDiizinkan[0];
+      }
+    } else {
+      wrapBidang.style.display = 'none';
+    }
+  }
 
   const mandors = [...new Set(semuaPekerja
     .filter(p => p.proyek_default === proyek && p.nama_mandor && cocokFilterBidang(p))
@@ -22,12 +45,21 @@ function onProyekChange(overrideMandor = "") {
   onMandorChange();
 }
 
-// Filter bidang aktif (kosong = semua). Pelaksana selalu satu bidang dari PIN.
+// Filter bidang aktif. Admin: kosong = semua. Pelaksana: hanya bidang
+// yang diizinkan PIN-nya, lalu bila dropdown tampil (>1 bidang) ikuti pilihan.
 function cocokFilterBidang(p) {
-  if (!isAdmin) return true;
+  const bidangP = p.bidang || "Sipil";
+  if (!isAdmin) {
+    if (bidangDiizinkan && bidangDiizinkan.length) {
+      if (!bidangDiizinkan.includes(bidangP)) return false;
+      if (bidangDiizinkan.length <= 1) return true;
+    } else {
+      return true;
+    }
+  }
   const f = $('selectFilterBidang') ? $('selectFilterBidang').value : "";
   if (!f) return true;
-  return (p.bidang || "Sipil") === f;
+  return bidangP === f;
 }
 
 function onBidangChange() {
@@ -38,7 +70,7 @@ function onMandorChange() {
   resetFoto();
   const proyek = $('selectProyek').value, mandor = $('selectMandor').value;
   pekerjaTampil = semuaPekerja
-    .filter(p => p.proyek_default === proyek && p.nama_mandor === mandor)
+    .filter(p => p.proyek_default === proyek && p.nama_mandor === mandor && cocokFilterBidang(p))
     .sort(sortPekerja);
   if ($('inputCariPekerja')) $('inputCariPekerja').value = "";
 

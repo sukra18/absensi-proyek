@@ -231,7 +231,7 @@ function renderPerTanggal(hasil) {
             </div>
             <div class="riwayat-detail">
               <span class="badge-status ${st.cls}">${st.label}</span>
-              ${r.bidang === 'ME' && r.is_tgl_merah && r.hok != null && Number(r.hok) !== Number(r.status_hadir) ? `<span class="riwayat-tag"><i class="bi bi-calculator"></i> ${fmtHok(r.hok)} HR</span>` : ''}
+              ${(r.bidang === 'ME' || r.bidang === 'Workshop') && r.is_tgl_merah && r.hok != null && Number(r.hok) !== Number(r.status_hadir) ? `<span class="riwayat-tag"><i class="bi bi-calculator"></i> ${fmtHok(r.hok)} HR</span>` : ''}
               ${r.jam_lembur > 0 ? `<span class="riwayat-tag"><i class="bi bi-clock"></i> ${r.jam_lembur} jam lembur</span>` : ''}
               ${r.uang_makan === 1 ? `<span class="riwayat-tag"><i class="bi bi-egg-fried"></i> uang makan</span>` : ''}
               ${r.ada_foto ? `<span class="riwayat-tag"><i class="bi bi-camera"></i> foto</span>` : ''}

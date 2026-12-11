@@ -9,7 +9,8 @@ let currentPin = "", daftarProyek = [], semuaPekerja = [], pekerjaTampil = [], f
 let isTambahMandor = false;
 let operatorPerMandor = {};
 let isAdmin = false;
-let bidangAkses = "";   // "Sipil" | "ME" untuk pelaksana, kosong untuk admin
+let bidangAkses = "";   // bidang utama PIN pelaksana ("Sipil"|"ME"), kosong untuk admin
+let bidangDiizinkan = []; // daftar bidang boleh diakses PIN ini (ME: ["ME","Workshop"])
 let navSengaja = false; // true saat pindah halaman internal (Riwayat/Keluar): penjaga keluar tidak memicu dialog browser
 
 // Tanggal default = hari ini (WIB) — pakai tanggal lokal, jangan toISOString (UTC)
@@ -255,6 +256,7 @@ async function verifikasiPin() {
 
     operatorPerMandor = data.operator_per_mandor || {};
     bidangAkses = data.bidang_terkunci || "";
+    bidangDiizinkan = data.bidang_diizinkan || (bidangAkses ? [bidangAkses] : []);
     isAdmin = Boolean(data.is_admin);
     $('selectProyek').innerHTML = daftarProyek.map(p => `<option value="${esc(p.nama_proyek)}">${esc(p.nama_proyek)}</option>`).join('');
 

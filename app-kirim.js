@@ -234,7 +234,8 @@ async function muatUlangDariServer() {
 // Keahlian/Jabatan per bidang. Sipil pakai daftar lama, ME cukup 3.
 const KEAHLIAN_BIDANG = {
   Sipil: ["Kepala Tukang", "Tukang Batu", "Tukang Besi", "Tukang Kayu", "Tukang Plafon", "Tukang Cat", "Kenek", "Mandor"],
-  ME: ["Mandor", "Tukang", "Kuli"]
+  ME: ["Mandor", "Tukang", "Kuli"],
+  Workshop: ["Mandor", "Tukang", "Kuli"]
 };
 
 function isiSelectKeahlian(bidang) {
@@ -299,6 +300,8 @@ function bukaModal(mandorMode) {
   // Daftar orang yang sudah terdaftar di proyek LAIN (pakai ID lama).
   // Hanya admin: pelaksana memang tidak menerima data proyek lain dari server.
   const wrapLama = $('wrapperPekerjaLama');
+  // "Pekerja lama" lama = pakai ulang ID (multi-proyek). Bidang Workshop
+  // memakai ID baru per orang, jadi picker hanya untuk admin non-Workshop.
   if (wrapLama) wrapLama.style.display = (isAdmin && !mandorMode) ? 'block' : 'none';
   if (isAdmin && !mandorMode) {
     isiPekerjaLama();
@@ -307,17 +310,27 @@ function bukaModal(mandorMode) {
   }
   // Bidang: admin selalu bisa pilih (termasuk saat tambah mandor),
   // default mengikuti filter bidang yang sedang aktif.
+  // Pelaksana: bidang mengikuti dropdown absen bila ada (>1 bidang, mis.
+  // PIN ME bisa ME/Workshop); bila hanya 1 bidang, terkunci ke PIN.
   const wrapBidang = $('wrapperBidang');
+  const selBidang = $('selectBidang');
   if (wrapBidang) {
-    wrapBidang.style.display = isAdmin ? 'block' : 'none';
     if (isAdmin) {
+      wrapBidang.style.display = 'block';
       const filterAktif = $('selectFilterBidang') ? $('selectFilterBidang').value : "";
-      const selBidang = $('selectBidang');
       if (selBidang) selBidang.value = filterAktif || "Sipil";
       isiSelectKeahlian(selBidang ? selBidang.value : "Sipil");
+    } else if (bidangDiizinkan && bidangDiizinkan.length > 1) {
+      wrapBidang.style.display = 'block';
+      if (selBidang) {
+        selBidang.innerHTML = bidangDiizinkan.map(b =>
+          `<option value="${esc(b)}">${esc(b)}</option>`).join('');
+        selBidang.value = $('selectFilterBidang') ? $('selectFilterBidang').value : bidangDiizinkan[0];
+      }
+      isiSelectKeahlian(selBidang ? selBidang.value : "Sipil");
     } else {
-      // Pelaksana: keahlian mengikuti bidang PIN-nya
-      isiSelectKeahlian(bidangAkses || "Sipil");
+      wrapBidang.style.display = 'none';
+      isiSelectKeahlian(bidangDiizinkan && bidangDiizinkan[0] ? bidangDiizinkan[0] : (bidangAkses || "Sipil"));
     }
   }
   $('inputNamaBaru').value = "";
@@ -345,7 +358,13 @@ async function simpanPekerja() {
       keahlian: keahlian,
       proyek_default: proyek,
       nama_mandor: mandorKirim,
-      bidang: $('selectBidang') ? $('selectBidang').value : ""
+      bidang: (() => {
+        if (isAdmin) return $('selectBidang') ? $('selectBidang').value : "";
+        if (bidangDiizinkan && bidangDiizinkan.length > 1) {
+          return $('selectBidang') ? $('selectBidang').value : bidangDiizinkan[0];
+        }
+        return (bidangDiizinkan && bidangDiizinkan[0]) || bidangAkses || "";
+      })()
     });
 
     if (res.status === "success") {
