@@ -234,8 +234,8 @@ async function muatUlangDariServer() {
 // Keahlian/Jabatan per bidang. Sipil pakai daftar lama, ME cukup 3.
 const KEAHLIAN_BIDANG = {
   Sipil: ["Kepala Tukang", "Tukang Batu", "Tukang Besi", "Tukang Kayu", "Tukang Plafon", "Tukang Cat", "Kenek", "Mandor"],
-  ME: ["Mandor", "Tukang", "Kuli"],
-  Workshop: ["Mandor", "Tukang", "Kuli"]
+  ME: ["Mandor", "Tukang", "Kenek"],
+  Workshop: ["Mandor", "Tukang", "Kenek"]
 };
 
 function isiSelectKeahlian(bidang) {
