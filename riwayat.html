@@ -89,12 +89,12 @@
           <option value="">Semua mandor</option>
         </select>
 
-        <label for="selectBidangFilter" style="margin-top:4px;">Bidang</label>
-        <select id="selectBidangFilter" onchange="renderRiwayat()">
-          <option value="">Semua bidang</option>
-          <option value="ME">ME</option>
-          <option value="WS">WS (Workshop)</option>
-        </select>
+        <div id="wrapBidangFilter" style="display:none;">
+          <label for="selectBidangFilter" style="margin-top:4px;">Bidang</label>
+          <select id="selectBidangFilter" onchange="renderRiwayat()">
+            <option value="">Semua bidang</option>
+          </select>
+        </div>
       </div>
 
       <!-- DAFTAR -->
@@ -130,7 +130,7 @@
   </dialog>
 
   <script src="app-core.js?v=8.0"></script>
-  <script src="app-riwayat.js?v=8.6"></script>
+  <script src="app-riwayat.js?v=8.7"></script>
 </body>
 
 </html>

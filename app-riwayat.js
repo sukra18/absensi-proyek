@@ -197,6 +197,34 @@ function kodeBidang(bidang) {
   return "";
 }
 
+// Isi filter bidang sesuai data yang benar-benar ada. Mandor dengan satu
+// bidang saja (mis. Marto = Sipil) tidak menampilkan filter sama sekali.
+function isiSelectBidang(hasil) {
+  const wrap = $('wrapBidangFilter');
+  const sel = $('selectBidangFilter');
+  if (!wrap || !sel) return "";
+
+  const ada = new Set();
+  hasil.forEach(r => {
+    const k = kodeBidang(r.bidang);
+    if (k) ada.add(k);
+  });
+
+  // 0 bidang berkode (semua Sipil) atau cuma 1 macam: filter tidak berguna.
+  if (ada.size <= 1) {
+    wrap.style.display = 'none';
+    sel.value = "";
+    return "";
+  }
+
+  const lama = sel.value;
+  wrap.style.display = 'block';
+  sel.innerHTML = `<option value="">Semua bidang</option>` +
+    [...ada].sort().map(k => `<option value="${k}">${k === "WS" ? "WS (Workshop)" : k}</option>`).join('');
+  sel.value = ada.has(lama) ? lama : "";
+  return sel.value;
+}
+
 // Lembur efektif: ME/WS di hari merah dihitung 1,5x, sama seperti Rekap_Mingguan.
 function lemburEfektif(r) {
   const jam = Number(r.jam_lembur) || 0;
@@ -207,17 +235,19 @@ function lemburEfektif(r) {
 function renderRiwayat() {
   const q = String($('inputCari').value || "").toLowerCase().trim();
   const mandorFilter = $('selectMandorFilter').value;
-  const bidangFilter = $('selectBidangFilter') ? $('selectBidangFilter').value : "";
 
-  const hasil = riwayatData.filter(r => {
+  // Filter mandor + pencarian dulu, lalu filter bidang menyesuaikan hasilnya.
+  const dasar = riwayatData.filter(r => {
     if (mandorFilter && r.nama_mandor !== mandorFilter) return false;
-    if (bidangFilter && kodeBidang(r.bidang) !== bidangFilter) return false;
     if (!q) return true;
     return (r.nama_pekerja || "").toLowerCase().includes(q)
       || (r.nama_mandor || "").toLowerCase().includes(q)
       || (r.keahlian || "").toLowerCase().includes(q)
       || (r.catatan || "").toLowerCase().includes(q);
   });
+
+  const bidangFilter = isiSelectBidang(dasar);
+  const hasil = bidangFilter ? dasar.filter(r => kodeBidang(r.bidang) === bidangFilter) : dasar;
 
   $('jumlahBaris').textContent = hasil.length;
   renderRingkasan(hasil);
