@@ -114,7 +114,6 @@ async function muatRiwayat() {
     riwayatMandor = [...new Set(riwayatData.map(r => r.nama_mandor).filter(Boolean))].sort();
 
     isiSelectMandor();
-    renderRingkasan();
     renderRiwayat();
 
     $('cardRingkasan').style.display = riwayatRingkasan ? 'block' : 'none';
@@ -159,15 +158,25 @@ function isiSelectMandor() {
   if (riwayatMandor.includes(lama)) sel.value = lama;
 }
 
-function renderRingkasan() {
-  const r = riwayatRingkasan;
-  if (!r) return;
+// Ringkasan mengikuti hasil filter (mandor/pencarian), bukan total server.
+function renderRingkasan(hasil) {
+  const data = Array.isArray(hasil) ? hasil : riwayatData;
+  const pekerja = new Set(), mandor = new Set(), proyek = new Set();
+  let totalHok = 0;
+
+  data.forEach(r => {
+    pekerja.add(`${r.id_pekerja || r.nama_pekerja}___${r.nama_proyek || ""}`);
+    if (r.nama_mandor) mandor.add(r.nama_mandor);
+    if (r.nama_proyek) proyek.add(r.nama_proyek);
+    totalHok += r.hok != null ? Number(r.hok) || 0 : Number(r.status_hadir) || 0;
+  });
 
   $('isiRingkasan').innerHTML = `
     <div class="konfirmasi-info">
-      <div class="konfirmasi-row"><span>Jumlah Pekerja</span><strong>${r.jumlah_pekerja} orang</strong></div>
-      <div class="konfirmasi-row"><span>Mandor</span><strong>${r.jumlah_mandor}</strong></div>
-      ${isAdmin ? `<div class="konfirmasi-row"><span>Proyek</span><strong>${r.jumlah_proyek}</strong></div>` : ''}
+      <div class="konfirmasi-row"><span>Jumlah Pekerja</span><strong>${pekerja.size} orang</strong></div>
+      <div class="konfirmasi-row"><span>Mandor</span><strong>${mandor.size}</strong></div>
+      ${isAdmin ? `<div class="konfirmasi-row"><span>Proyek</span><strong>${proyek.size}</strong></div>` : ''}
+      ${isAdmin ? `<div class="konfirmasi-row"><span>Jumlah HOK</span><strong>${fmtHok(totalHok)} HOK</strong></div>` : ''}
     </div>
   `;
 }
@@ -193,6 +202,7 @@ function renderRiwayat() {
   });
 
   $('jumlahBaris').textContent = hasil.length;
+  renderRingkasan(hasil);
 
   if (!hasil.length) {
     tampilStateRiwayat("filter");
