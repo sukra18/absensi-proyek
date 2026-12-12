@@ -43,6 +43,7 @@ function onProyekChange(overrideMandor = "") {
 
   if (overrideMandor && mandors.includes(overrideMandor)) sel.value = overrideMandor;
   onMandorChange();
+  tampilkanNotifZona();
 }
 
 // Tim ME boleh lintas zona: pilihan Lokasi hanya penentu baris log, daftar
@@ -98,7 +99,36 @@ function onMandorChange() {
     if (warningEl) warningEl.style.display = 'none';
   }
 
+  paksaMakanZonaLuar();
+  tampilkanNotifZona();
   renderDaftarPekerja();
+}
+
+// Zona luar kota (3-6) untuk tim ME/Workshop: uang makan lembur diganti
+// Insentif Harian (Master_Zona Zona 3-6: Uang_Makan_Lembur Rp0, Insentif > 0).
+function zonaLuarDariPekerja() {
+  const proyek = $('selectProyek').value;
+  const info = daftarProyek.find(p => p.nama_proyek === proyek);
+  return info && info.zona_kerja && /Zona\s*[3-6]\b/i.test(info.zona_kerja);
+}
+
+function bidangPekerjaIniME(p) {
+  const b = p.bidang || "Sipil";
+  return b === "ME" || b === "Workshop";
+}
+
+function tampilkanNotifZona() {
+  const el = $('notifZonaLuar');
+  if (!el) return;
+  const aktif = zonaLuarDariPekerja() && pekerjaTampil.some(bidangPekerjaIniME);
+  el.textContent = aktif ? "Zona Luar Kota \u2014 Uang makan lembur diganti Insentif Harian otomatis." : "";
+  el.style.display = aktif ? "block" : "none";
+}
+
+// Paksa uang makan mati untuk pekerja ME/WS saat proyek zona 3-6.
+function paksaMakanZonaLuar() {
+  if (!zonaLuarDariPekerja()) return;
+  pekerjaTampil.forEach(p => { if (bidangPekerjaIniME(p)) p.uang_makan = 0; });
 }
 
 // Helper: Cek apakah pekerja memiliki perubahan data dibanding data awal hari ini
@@ -268,8 +298,9 @@ function setLembur(i, jam) {
   if (p.status_hadir === 0) return;
   p.jam_lembur = Number(jam || 0);
 
-  // Otomatis aktifkan uang makan HANYA jika lembur 7 jam ke atas
-  if (p.jam_lembur >= 7) {
+  // Otomatis aktifkan uang makan HANYA jika lembur 7 jam ke atas.
+  // Pengecualian ME/WS di proyek Zona 3-6: makan lembur diganti Insentif Harian.
+  if (p.jam_lembur >= 7 && !(zonaLuarDariPekerja() && bidangPekerjaIniME(p))) {
     p.uang_makan = 1;
   } else {
     p.uang_makan = 0;
@@ -317,8 +348,9 @@ function onInputLembur(i, val) {
   p.jam_lembur = Math.min(12, Math.max(0, Number(val || 0)));
   if (numInput && val !== "" && Number(val) !== p.jam_lembur) numInput.value = p.jam_lembur;
 
-  // Otomatis aktifkan uang makan HANYA jika lembur 7 jam ke atas
-  if (p.jam_lembur >= 7) {
+  // Otomatis aktifkan uang makan HANYA jika lembur 7 jam ke atas.
+  // Pengecualian ME/WS di proyek Zona 3-6: makan lembur diganti Insentif Harian.
+  if (p.jam_lembur >= 7 && !(zonaLuarDariPekerja() && bidangPekerjaIniME(p))) {
     p.uang_makan = 1;
   } else {
     p.uang_makan = 0;
@@ -354,7 +386,8 @@ function setSemuaLembur(jam) {
     // Lewati pekerja berstatus Absen jika set lembur
     if (targetJam > 0 && p.status_hadir === 0) return;
     p.jam_lembur = targetJam;
-    p.uang_makan = targetJam >= 7 ? 1 : 0;
+    // ME/WS di Zona 3-6 tidak diterimakan uang makan (pengganti Insentif Harian)
+    p.uang_makan = targetJam >= 7 && !(zonaLuarDariPekerja() && bidangPekerjaIniME(p)) ? 1 : 0;
     count++;
   });
 
@@ -447,6 +480,10 @@ function sinkronQuick7(i, card) {
 function toggleMakan(i, btn) {
   const p = pekerjaTampil[i];
   if (p.status_hadir === 0) return;
+  if (zonaLuarDariPekerja() && bidangPekerjaIniME(p)) {
+    p.uang_makan = 0;
+    return notif("Zona Luar Kota \u2014 Uang makan lembur diganti Insentif Harian otomatis.", false);
+  }
   p.uang_makan = p.uang_makan === 1 ? 0 : 1;
   btn.className = `meal-btn ${p.uang_makan ? 'active-meal' : ''}`;
   btn.innerHTML = p.uang_makan ? '<i class="bi bi-check-lg"></i> Dapat Uang Makan (Lembur 7 Jam)' : '+ Centang Uang Makan (Lembur 7 Jam)';

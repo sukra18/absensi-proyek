@@ -859,6 +859,18 @@ dialog::backdrop {
 }
 
 /* Warning operator lain sudah absen */
+.notif-zona-luar {
+  margin-top: 8px;
+  padding: 8px 10px;
+  background: #e0e7ff;
+  border: 1px solid #6366f1;
+  border-left: 3px solid #4f46e5;
+  border-radius: 6px;
+  font-size: var(--fs-kecil);
+  color: #3730a3;
+  line-height: 1.4;
+}
+
 .warning-operator {
   margin-top: 8px;
   padding: 8px 10px;

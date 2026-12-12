@@ -254,11 +254,23 @@ function isiSelectBidang(hasil) {
   return sel.value;
 }
 
-// Lembur efektif: ME/WS di hari merah dihitung 1,5x, sama seperti Rekap_Mingguan.
+// Lembur efektif dari server (lbr_efektif). Fallback hitung sendiri untuk
+// payload lama yang belum punya lbr_efektif.
 function lemburEfektif(r) {
+  if (r.lbr_efektif != null) return Number(r.lbr_efektif) || 0;
   const jam = Number(r.jam_lembur) || 0;
   const merah = (r.bidang === "ME" || r.bidang === "Workshop") && r.is_tgl_merah;
   return merah ? jam * 1.5 : jam;
+}
+
+// Label lembur: tampilkan kali 1,5 bila lembur efektif berbeda dari jam mentah
+// ("7 jam lembur (x1,5 = 10,5 jam)"), selaras Rekap_Mingguan.
+function labelLembur(r) {
+  const jam = Number(r.jam_lembur) || 0;
+  const eff = lemburEfektif(r);
+  if (eff <= 0) return "";
+  const koma = n => fmtHok(n).replace(".", ",");
+  return eff !== jam ? `${koma(jam)} jam lembur (x1,5 = ${koma(eff)} jam)` : `${koma(jam)} jam lembur`;
 }
 
 function renderRiwayat() {
@@ -338,7 +350,7 @@ function renderPerTanggal(hasil) {
             <div class="riwayat-detail">
               <span class="badge-status ${st.cls}">${st.label}</span>
               ${(r.bidang === 'ME' || r.bidang === 'Workshop') && r.is_tgl_merah && r.hok != null && Number(r.hok) !== Number(r.status_hadir) ? `<span class="riwayat-tag"><i class="bi bi-calculator"></i> ${fmtHok(r.hok)} HR</span>` : ''}
-              ${lemburEfektif(r) > 0 ? `<span class="riwayat-tag"><i class="bi bi-clock"></i> ${fmtHok(lemburEfektif(r))} jam lembur</span>` : ''}
+              ${labelLembur(r) ? `<span class="riwayat-tag"><i class="bi bi-clock"></i> ${labelLembur(r)}</span>` : ''}
               ${r.uang_makan === 1 ? `<span class="riwayat-tag"><i class="bi bi-egg-fried"></i> uang makan</span>` : ''}
               ${r.ada_foto ? `<span class="riwayat-tag"><i class="bi bi-camera"></i> foto</span>` : ''}
             </div>
