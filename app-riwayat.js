@@ -100,6 +100,16 @@ async function muatRiwayat() {
     riwayatPerTanggal = data.per_tanggal || [];
     riwayatRingkasan = data.ringkasan || null;
 
+    // Halaman riwayat tidak lewat verifikasiPin(), jadi status admin harus
+    // diambil dari respons. Daftar proyek diakumulasi dari hasil: server
+    // tidak mengirim daftar_proyek di mode=riwayat, dan kalau filter proyek
+    // dipakai hasilnya tinggal satu proyek — pilihan lama jangan hilang.
+    isAdmin = Boolean(data.is_admin);
+    const namaProyek = new Set(daftarProyek.map(p => p.nama_proyek));
+    riwayatData.forEach(r => { if (r.nama_proyek) namaProyek.add(r.nama_proyek); });
+    daftarProyek = [...namaProyek].sort().map(n => ({ nama_proyek: n }));
+    isiSelectProyek();
+
     // Kumpulan mandor & tanggal untuk filter
     riwayatMandor = [...new Set(riwayatData.map(r => r.nama_mandor).filter(Boolean))].sort();
 
@@ -127,11 +137,17 @@ async function muatRiwayat() {
 
 // Dropdown proyek: admin pilih sendiri, pelaksana terkunci
 function isiSelectProyek() {
-  if (!isAdmin) return;
   const sel = $('selectProyekFilter');
+  const wrap = $('wrapProyek');
+  if (!isAdmin) {
+    if (wrap) wrap.style.display = 'none';
+    return;
+  }
+  const lama = sel.value;
   sel.innerHTML = `<option value="">Semua proyek</option>` +
     daftarProyek.map(p => `<option value="${esc(p.nama_proyek)}">${esc(p.nama_proyek)}</option>`).join('');
-  $('wrapProyek').style.display = 'block';
+  if ([...sel.options].some(o => o.value === lama)) sel.value = lama;
+  if (wrap) wrap.style.display = 'block';
   sel.disabled = false;
 }
 
