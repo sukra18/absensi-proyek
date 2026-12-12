@@ -262,6 +262,7 @@ function renderPerTanggal(hasil) {
           <div class="riwayat-item">
             <div class="riwayat-nama">
               <span class="worker-name">${esc(r.nama_pekerja)}</span>
+              ${kodeBidang(r.bidang) ? `<span class="rp-kode">${kodeBidang(r.bidang)}</span>` : ''}
               <span class="worker-role">${esc(r.keahlian)}</span>
             </div>
             <div class="riwayat-detail">
