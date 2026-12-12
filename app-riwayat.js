@@ -342,7 +342,7 @@ function renderPerTanggal(hasil) {
               ${r.uang_makan === 1 ? `<span class="riwayat-tag"><i class="bi bi-egg-fried"></i> uang makan</span>` : ''}
               ${r.ada_foto ? `<span class="riwayat-tag"><i class="bi bi-camera"></i> foto</span>` : ''}
             </div>
-            <div class="riwayat-meta">${esc(r.nama_mandor)}${isAdmin && r.nama_proyek ? ' &middot; ' + esc(r.nama_proyek) : ''}</div>
+            <div class="riwayat-meta">${esc(r.nama_mandor)}${r.nama_operator ? ' &middot; oleh ' + esc(r.nama_operator) : ''}${isAdmin && r.nama_proyek ? ' &middot; ' + esc(r.nama_proyek) : ''}</div>
             ${r.catatan ? `<div class="riwayat-catatan"><i class="bi bi-chat-left-text"></i> ${esc(r.catatan)}</div>` : ''}
           </div>`;
         }).join('')}

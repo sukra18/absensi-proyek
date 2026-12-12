@@ -34,7 +34,7 @@ function onProyekChange(overrideMandor = "") {
   }
 
   const mandors = [...new Set(semuaPekerja
-    .filter(p => p.proyek_default === proyek && p.nama_mandor && cocokFilterBidang(p))
+    .filter(p => (abaikanProyek() || p.proyek_default === proyek) && p.nama_mandor && cocokFilterBidang(p))
     .map(p => p.nama_mandor))];
   const sel = $('selectMandor');
   sel.innerHTML = mandors.length
@@ -43,6 +43,13 @@ function onProyekChange(overrideMandor = "") {
 
   if (overrideMandor && mandors.includes(overrideMandor)) sel.value = overrideMandor;
   onMandorChange();
+}
+
+// Tim ME boleh lintas zona: pilihan Lokasi hanya penentu baris log, daftar
+// pekerja tetap semua anggota grup mandor (tidak dipotong per proyek_default).
+function abaikanProyek() {
+  if (isAdmin) return false;
+  return bidangDiizinkan.some(b => b === "ME" || b === "Workshop");
 }
 
 // Filter bidang aktif. Admin: kosong = semua. Pelaksana: hanya bidang
@@ -70,18 +77,21 @@ function onMandorChange() {
   resetFoto();
   const proyek = $('selectProyek').value, mandor = $('selectMandor').value;
   pekerjaTampil = semuaPekerja
-    .filter(p => p.proyek_default === proyek && p.nama_mandor === mandor && cocokFilterBidang(p))
+    .filter(p => (abaikanProyek() || p.proyek_default === proyek) && p.nama_mandor === mandor && cocokFilterBidang(p))
     .sort(sortPekerja);
   if ($('inputCariPekerja')) $('inputCariPekerja').value = "";
 
-  // Warning jika mandor ini sudah diabsen oleh operator lain
+  // Warning jika mandor ini sudah diabsen/dikoreksi pihak lain.
+  // Teks dibedakan: pelaksana melihat nama penginput, admin melihat koreksi.
   const key = `${mandor}___${proyek}`;
   const opLain = operatorPerMandor[key];
   const operatorSaya = $('inputOperator').value.trim();
   const warningEl = $('warningOperatorLain');
   if (opLain && opLain !== operatorSaya && opLain !== "-") {
     if (warningEl) {
-      warningEl.textContent = `Peringatan: Grup ini sudah diabsen oleh "${opLain}". Jika Anda kirim ulang, data sebelumnya akan tertimpa.`;
+      warningEl.textContent = isAdmin
+        ? `Peringatan: grup ini sudah dikoreksi oleh "${opLain}". Kirim ulang akan menimpa koreksi tersebut.`
+        : `Peringatan: grup ini sudah diinput oleh "${opLain}". Jika Anda kirim ulang, data sebelumnya akan tertimpa.`;
       warningEl.style.display = 'block';
     }
   } else {

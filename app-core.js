@@ -258,11 +258,15 @@ async function verifikasiPin() {
     bidangAkses = data.bidang_terkunci || "";
     bidangDiizinkan = data.bidang_diizinkan || (bidangAkses ? [bidangAkses] : []);
     isAdmin = Boolean(data.is_admin);
-    $('selectProyek').innerHTML = daftarProyek.map(p => `<option value="${esc(p.nama_proyek)}">${esc(p.nama_proyek)}</option>`).join('');
+    $('selectProyek').innerHTML = daftarProyek.map(p =>
+      `<option value="${esc(p.nama_proyek)}">${esc(p.nama_proyek)}${p.zona_kerja ? ' — ' + esc(p.zona_kerja) : ''}</option>`
+    ).join('');
 
     const labelP = $('labelProyek');
     if (labelP) {
-      labelP.textContent = isAdmin ? "1. Pilih Proyek / Lokasi (Admin)" : "1. Lokasi Proyek";
+      labelP.textContent = isAdmin
+        ? "1. Pilih Proyek / Lokasi (Admin)"
+        : (daftarProyek.length > 1 ? "1. Pilih Lokasi Proyek" : "1. Lokasi Proyek");
     }
     $('selectProyek').disabled = !isAdmin && daftarProyek.length <= 1;
 
