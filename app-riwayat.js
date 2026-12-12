@@ -200,9 +200,11 @@ function kodeBidang(bidang) {
 function renderRiwayat() {
   const q = String($('inputCari').value || "").toLowerCase().trim();
   const mandorFilter = $('selectMandorFilter').value;
+  const bidangFilter = $('selectBidangFilter') ? $('selectBidangFilter').value : "";
 
   const hasil = riwayatData.filter(r => {
     if (mandorFilter && r.nama_mandor !== mandorFilter) return false;
+    if (bidangFilter && kodeBidang(r.bidang) !== bidangFilter) return false;
     if (!q) return true;
     return (r.nama_pekerja || "").toLowerCase().includes(q)
       || (r.nama_mandor || "").toLowerCase().includes(q)
