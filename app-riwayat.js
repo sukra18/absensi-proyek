@@ -197,6 +197,35 @@ function kodeBidang(bidang) {
   return "";
 }
 
+// Ingat pilihan filter mandor/bidang antar kunjungan (localStorage).
+const KUNCI_FILTER = "riwayat_filter_v1";
+let filterDipulihkan = false;
+
+function pulihkanFilter() {
+  if (filterDipulihkan) return;
+  filterDipulihkan = true;
+  try {
+    const simpan = JSON.parse(localStorage.getItem(KUNCI_FILTER) || "{}");
+    const mandor = $('selectMandorFilter');
+    if (mandor && simpan.mandor && [...mandor.options].some(o => o.value === simpan.mandor)) {
+      mandor.value = simpan.mandor;
+    }
+    const bidang = $('selectBidangFilter');
+    if (bidang && simpan.bidang && [...bidang.options].some(o => o.value === simpan.bidang)) {
+      bidang.value = simpan.bidang;
+    }
+  } catch (e) { /* localStorage diblokir: abaikan */ }
+}
+
+function simpanFilter() {
+  try {
+    localStorage.setItem(KUNCI_FILTER, JSON.stringify({
+      mandor: $('selectMandorFilter') ? $('selectMandorFilter').value : "",
+      bidang: $('selectBidangFilter') ? $('selectBidangFilter').value : ""
+    }));
+  } catch (e) { /* localStorage diblokir: abaikan */ }
+}
+
 // Isi filter bidang sesuai data yang benar-benar ada. Mandor dengan satu
 // bidang saja (mis. Marto = Sipil) tidak menampilkan filter sama sekali.
 function isiSelectBidang(hasil) {
@@ -233,6 +262,7 @@ function lemburEfektif(r) {
 }
 
 function renderRiwayat() {
+  pulihkanFilter();
   const q = String($('inputCari').value || "").toLowerCase().trim();
   const mandorFilter = $('selectMandorFilter').value;
 
@@ -250,6 +280,7 @@ function renderRiwayat() {
   const hasil = bidangFilter ? dasar.filter(r => kodeBidang(r.bidang) === bidangFilter) : dasar;
 
   $('jumlahBaris').textContent = hasil.length;
+  simpanFilter();
   renderRingkasan(hasil);
 
   if (!hasil.length) {
