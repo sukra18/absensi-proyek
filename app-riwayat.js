@@ -197,6 +197,13 @@ function kodeBidang(bidang) {
   return "";
 }
 
+// Lembur efektif: ME/WS di hari merah dihitung 1,5x, sama seperti Rekap_Mingguan.
+function lemburEfektif(r) {
+  const jam = Number(r.jam_lembur) || 0;
+  const merah = (r.bidang === "ME" || r.bidang === "Workshop") && r.is_tgl_merah;
+  return merah ? jam * 1.5 : jam;
+}
+
 function renderRiwayat() {
   const q = String($('inputCari').value || "").toLowerCase().trim();
   const mandorFilter = $('selectMandorFilter').value;
@@ -270,7 +277,7 @@ function renderPerTanggal(hasil) {
             <div class="riwayat-detail">
               <span class="badge-status ${st.cls}">${st.label}</span>
               ${(r.bidang === 'ME' || r.bidang === 'Workshop') && r.is_tgl_merah && r.hok != null && Number(r.hok) !== Number(r.status_hadir) ? `<span class="riwayat-tag"><i class="bi bi-calculator"></i> ${fmtHok(r.hok)} HR</span>` : ''}
-              ${r.jam_lembur > 0 ? `<span class="riwayat-tag"><i class="bi bi-clock"></i> ${r.jam_lembur} jam lembur</span>` : ''}
+              ${lemburEfektif(r) > 0 ? `<span class="riwayat-tag"><i class="bi bi-clock"></i> ${fmtHok(lemburEfektif(r))} jam lembur</span>` : ''}
               ${r.uang_makan === 1 ? `<span class="riwayat-tag"><i class="bi bi-egg-fried"></i> uang makan</span>` : ''}
               ${r.ada_foto ? `<span class="riwayat-tag"><i class="bi bi-camera"></i> foto</span>` : ''}
             </div>
@@ -322,7 +329,7 @@ function renderPerPekerja(hasil) {
     Object.values(p.perTgl).forEach(r => {
       const sh = Number(r.status_hadir) || 0;
       p.hok += r.hok != null ? Number(r.hok) : sh;
-      p.lembur += Number(r.jam_lembur) || 0;
+      p.lembur += lemburEfektif(r);
       if (r.uang_makan === 1) p.makan++;
       if (sh > 0) p.hadir++;
     });
@@ -338,7 +345,8 @@ function renderPerPekerja(hasil) {
       const r = p.perTgl[t];
       if (!r) return `<td class="rp-kosong">&middot;</td>`;
       const st = statusInfo(r.status_hadir);
-      const extra = [r.jam_lembur > 0 ? `${r.jam_lembur}j` : '', r.uang_makan === 1 ? 'M' : ''].filter(Boolean).join('+');
+      const jamLembur = lemburEfektif(r);
+      const extra = [jamLembur > 0 ? `${fmtHok(jamLembur)}j` : '', r.uang_makan === 1 ? 'M' : ''].filter(Boolean).join('+');
       const hv = r.hok != null && Number(r.hok) !== Number(r.status_hadir);
       const labelSel = hv ? fmtHok(r.hok) : (r.status_hadir === 1 ? '1' : r.status_hadir === 0.5 ? '½' : '0');
       return `<td class="rp-sel ${st.cls}" title="${esc(t)} — ${st.label}${hv ? ' · ' + fmtHok(r.hok) + ' HR' : ''}${extra ? ' · ' + extra : ''}">
