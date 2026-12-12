@@ -335,10 +335,7 @@ function renderPerPekerja(hasil) {
     }).join('');
 
     return `<tr>
-      <th class="rp-nama">
-        <span>${esc(p.nama)}</span>
-        <small>${esc(p.keahlian)}${isAdmin && p.proyek ? ' · ' + esc(p.proyek) : ''}${isAdmin && p.mandor ? ' · ' + esc(p.mandor) : ''}</small>
-      </th>
+      <th class="rp-nama">${esc(p.nama)}</th>
       ${sel}
       <td class="rp-total"><strong>${fmtHok(p.hok)}</strong></td>
     </tr>`;
