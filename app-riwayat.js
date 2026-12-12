@@ -171,14 +171,27 @@ function renderRingkasan(hasil) {
     totalHok += r.hok != null ? Number(r.hok) || 0 : Number(r.status_hadir) || 0;
   });
 
+  // Nama proyek ikut filter: satu proyek terpilih tampil namanya, bukan hitungannya.
+  const proyekTerpilih = $('selectProyekFilter') ? $('selectProyekFilter').value : '';
+  const namaProyekTunggal = proyekTerpilih || (proyek.size === 1 ? [...proyek][0] : '');
+
   $('isiRingkasan').innerHTML = `
     <div class="konfirmasi-info">
       <div class="konfirmasi-row"><span>Jumlah Pekerja</span><strong>${pekerja.size} orang</strong></div>
       <div class="konfirmasi-row"><span>Mandor</span><strong>${mandor.size}</strong></div>
-      ${isAdmin ? `<div class="konfirmasi-row"><span>Proyek</span><strong>${proyek.size}</strong></div>` : ''}
+      ${isAdmin ? `<div class="konfirmasi-row"><span>Proyek</span><strong>${namaProyekTunggal ? esc(namaProyekTunggal) : proyek.size + ' proyek'}</strong></div>` : ''}
       ${isAdmin ? `<div class="konfirmasi-row"><span>Jumlah HOK</span><strong>${fmtHok(totalHok)} HOK</strong></div>` : ''}
     </div>
   `;
+
+  // Header proyek: nama proyek terpilih (filter admin) atau proyek pemilik data.
+  const elJudul = $('judulProyek');
+  if (elJudul) {
+    const filterAdmin = isAdmin && proyekTerpilih ? proyekTerpilih : '';
+    elJudul.textContent = filterAdmin
+      ? `Proyek: ${filterAdmin}`
+      : (proyek.size === 1 ? `Proyek: ${[...proyek][0]}` : '');
+  }
 }
 
 // Warna & label status
