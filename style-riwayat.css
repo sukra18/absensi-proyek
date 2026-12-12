@@ -258,6 +258,19 @@
   background: #f1f5f9;
 }
 
+.rp-kode {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: #e0e7ff;
+  color: #3730a3;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  vertical-align: middle;
+}
+
 .rp-ket {
   margin: 10px 0 0;
   font-size: var(--fs-kecil);

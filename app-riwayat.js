@@ -188,6 +188,15 @@ function statusInfo(sh) {
   return { label: "Absen", cls: "badge-absen" };
 }
 
+// Kode singkat bidang supaya baris ME dan Workshop tidak tertukar.
+// Sipil dibiarkan tanpa kode (mayoritas, biar kolom nama tetap ringkas).
+function kodeBidang(bidang) {
+  const b = String(bidang || "").toUpperCase();
+  if (b === "ME") return "ME";
+  if (b === "WORKSHOP") return "WS";
+  return "";
+}
+
 function renderRiwayat() {
   const q = String($('inputCari').value || "").toLowerCase().trim();
   const mandorFilter = $('selectMandorFilter').value;
@@ -335,7 +344,7 @@ function renderPerPekerja(hasil) {
     }).join('');
 
     return `<tr>
-      <th class="rp-nama">${esc(p.nama)}</th>
+      <th class="rp-nama">${esc(p.nama)}${kodeBidang(p.bidang) ? `<span class="rp-kode">${kodeBidang(p.bidang)}</span>` : ''}</th>
       ${sel}
       <td class="rp-total"><strong>${fmtHok(p.hok)}</strong></td>
     </tr>`;
