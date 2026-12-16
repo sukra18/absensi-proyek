@@ -2,8 +2,5 @@
 *.xlsx
 *.xls
 
-# Folder internal Hermes
-.hermes/
-
-# Backend Apps Script (berisi PIN admin)
+# Backend Apps Script lokal
 Code.gs
