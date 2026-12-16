@@ -213,6 +213,29 @@ function tutupSesiLoading() {
   if (el) el.style.display = "none";
 }
 
+function terapkanDataAbsensi(data) {
+  semuaPekerja = (data.daftar_pekerja || []).map(p => {
+    const sh = p.status_hadir !== undefined ? p.status_hadir : 1;
+    const jl = Number(p.jam_lembur || 0);
+    const um = Number(p.uang_makan || 0);
+    const ct = p.catatan || "";
+    const sudah = !!p.sudah_absen;
+    return {
+      ...p,
+      status_hadir: sh,
+      jam_lembur: jl,
+      uang_makan: um,
+      catatan: ct,
+      sudah_absen: sudah,
+      _orig_status: sudah ? sh : null,
+      _orig_lembur: sudah ? jl : null,
+      _orig_makan: sudah ? um : null,
+      _orig_catatan: sudah ? ct : null
+    };
+  });
+  operatorPerMandor = data.operator_per_mandor || {};
+}
+
 // 1. Verifikasi PIN & Muat Data Master
 async function verifikasiPin() {
   $('alertBox').style.display = 'none';
@@ -234,27 +257,7 @@ async function verifikasiPin() {
     // PIN disimpan per sesi tab agar halaman riwayat tidak minta PIN lagi
     try { sessionStorage.setItem("absensi_pin", pin); } catch (e) {}
     daftarProyek = data.daftar_proyek || [];
-    semuaPekerja = (data.daftar_pekerja || []).map(p => {
-      const sh = p.status_hadir !== undefined ? p.status_hadir : 1;
-      const jl = Number(p.jam_lembur || 0);
-      const um = Number(p.uang_makan || 0);
-      const ct = p.catatan || "";
-      const sudah = !!p.sudah_absen;
-      return {
-        ...p,
-        status_hadir: sh,
-        jam_lembur: jl,
-        uang_makan: um,
-        catatan: ct,
-        sudah_absen: sudah,
-        _orig_status: sudah ? sh : null,
-        _orig_lembur: sudah ? jl : null,
-        _orig_makan: sudah ? um : null,
-        _orig_catatan: sudah ? ct : null
-      };
-    });
-
-    operatorPerMandor = data.operator_per_mandor || {};
+    terapkanDataAbsensi(data);
     bidangAkses = data.bidang_terkunci || "";
     bidangDiizinkan = data.bidang_diizinkan || (bidangAkses ? [bidangAkses] : []);
     isAdmin = Boolean(data.is_admin);
@@ -312,30 +315,9 @@ async function onTanggalChange() {
     const data = await getApi(`?pin=${encodeURIComponent(currentPin)}&tanggal=${tgl}`);
     if (data.status !== "success") return;
 
-    semuaPekerja = (data.daftar_pekerja || []).map(p => {
-      const sh = p.status_hadir !== undefined ? p.status_hadir : 1;
-      const jl = Number(p.jam_lembur || 0);
-      const um = Number(p.uang_makan || 0);
-      const ct = p.catatan || "";
-      const sudah = !!p.sudah_absen;
-      return {
-        ...p,
-        status_hadir: sh,
-        jam_lembur: jl,
-        uang_makan: um,
-        catatan: ct,
-        sudah_absen: sudah,
-        _orig_status: sudah ? sh : null,
-        _orig_lembur: sudah ? jl : null,
-        _orig_makan: sudah ? um : null,
-        _orig_catatan: sudah ? ct : null
-      };
-    });
-
-    operatorPerMandor = data.operator_per_mandor || {};
+    terapkanDataAbsensi(data);
 
     // Pertahankan pilihan proyek & mandor saat ini
-    const curProyek = $('selectProyek').value;
     const curMandor = $('selectMandor').value;
     onProyekChange(curMandor);
   } catch (err) {

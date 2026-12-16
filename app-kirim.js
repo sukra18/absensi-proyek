@@ -195,22 +195,7 @@ async function muatUlangDariServer() {
       return;
     }
 
-    semuaPekerja = (data.daftar_pekerja || []).map(p => {
-      const sh = p.status_hadir !== undefined ? p.status_hadir : 1;
-      const jl = Number(p.jam_lembur || 0);
-      const um = Number(p.uang_makan || 0);
-      const ct = p.catatan || "";
-      const sudah = !!p.sudah_absen;
-      return {
-        ...p,
-        status_hadir: sh, jam_lembur: jl, uang_makan: um, catatan: ct, sudah_absen: sudah,
-        _orig_status: sudah ? sh : null,
-        _orig_lembur: sudah ? jl : null,
-        _orig_makan: sudah ? um : null,
-        _orig_catatan: sudah ? ct : null
-      };
-    });
-    operatorPerMandor = data.operator_per_mandor || {};
+    terapkanDataAbsensi(data);
 
     const curMandor = $('selectMandor').value;
     onProyekChange(curMandor);
