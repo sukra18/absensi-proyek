@@ -1,5 +1,5 @@
 // app-riwayat.js — Halaman riwayat absensi (read-only)
-// Bergantung pada app-core.js: $, esc, notif, getTodayStr, fetchTimeout, getApi, URL_GAS
+// Bergantung pada app-core.js: $, esc, notif, getTodayStr, fetchTimeout, postApi, currentToken
 
 let riwayatData = [];
 let riwayatPerTanggal = [];
@@ -86,12 +86,15 @@ async function muatRiwayat() {
 
   try {
     const proyekFilter = $('selectProyekFilter') ? $('selectProyekFilter').value : '';
-    const data = await getApi(
-      `?pin=${encodeURIComponent(currentPin)}&mode=riwayat&dari=${dari}&sampai=${sampai}` +
-      (proyekFilter ? `&proyek=${encodeURIComponent(proyekFilter)}` : '')
-    );
+    const data = await postApi("muat_data", {
+      mode: "riwayat", dari, sampai, proyek: proyekFilter
+    });
 
     if (data.status !== "success") {
+      if (/sesi/i.test(data.message || "")) {
+        gagalSesiLoading();
+        return;
+      }
       tampilStateRiwayat("error");
       return notif(data.message || "Gagal memuat riwayat.", false);
     }
@@ -484,16 +487,17 @@ function bersihkanCari() {
 
 function keluarRiwayat() {
   bukaKonfirmasiKeluar("Keluar ke halaman absensi? Sesi PIN akan ditutup dan harus masuk lagi.", () => {
-    try { sessionStorage.removeItem("absensi_pin"); } catch (e) {}
+    postApi("keluar").catch(() => {});
+    try { sessionStorage.removeItem("absensi_token"); } catch (e) {}
     pindahHalaman("index.html", "Membuka form absensi…");
   });
 }
 
-// Auto masuk bila PIN sudah tersimpan di sesi tab ini
+// Auto masuk bila token sesi masih tersimpan di tab ini
 window.addEventListener("load", () => {
-  let pin = "";
-  try { pin = sessionStorage.getItem("absensi_pin") || ""; } catch (e) {}
-  if (!pin) return location.replace("index.html");
-  currentPin = pin;
+  let token = "";
+  try { token = sessionStorage.getItem("absensi_token") || ""; } catch (e) {}
+  if (!token) return location.replace("index.html");
+  currentToken = token;
   mulaiRiwayat();
 });

@@ -14,7 +14,7 @@
   <script>
     // Sesi dibuka di halaman absensi. Tanpa sesi -> ke sana; dengan sesi -> cegah kedip.
     try {
-      if (sessionStorage.getItem("absensi_pin")) {
+      if (sessionStorage.getItem("absensi_token")) {
         document.documentElement.classList.add("sesi-ada");
       } else {
         location.replace("index.html");
@@ -130,8 +130,8 @@
     </div>
   </dialog>
 
-  <script src="app-core.js?v=8.12"></script>
-  <script src="app-riwayat.js?v=8.11"></script>
+  <script src="app-core.js?v=8.13"></script>
+  <script src="app-riwayat.js?v=8.12"></script>
 </body>
 
 </html>

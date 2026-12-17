@@ -5,7 +5,7 @@ const URL_GAS = "https://script.google.com/macros/s/AKfycby4IBIRGqU-zStYvk-gz2fG
 const TIMEOUT_MS = 30000;
 const $ = id => document.getElementById(id);
 
-let currentPin = "", daftarProyek = [], semuaPekerja = [], pekerjaTampil = [], fotoBase64 = "";
+let currentToken = "", daftarProyek = [], semuaPekerja = [], pekerjaTampil = [], fotoBase64 = "";
 let isTambahMandor = false;
 let operatorPerMandor = {};
 let isAdmin = false;
@@ -130,27 +130,11 @@ async function fetchTimeout(url, opts = {}, timeoutMs = TIMEOUT_MS) {
   }
 }
 
-// GET aman diulang (idempoten). POST tidak diulang otomatis agar tidak dobel simpan.
-async function getApi(query, ulang = 1) {
-  let err;
-  for (let i = 0; i <= ulang; i++) {
-    try {
-      const res = await fetchTimeout(`${URL_GAS}${query}`);
-      if (!res.ok) throw new Error(`Server error ${res.status}`);
-      return await res.json();
-    } catch (e) {
-      err = e;
-      if (i < ulang) await new Promise(r => setTimeout(r, 1200));
-    }
-  }
-  throw err;
-}
-
-async function postApi(action, data = {}) {
+async function postApi(action, data = {}, pin = "") {
   const res = await fetchTimeout(URL_GAS, {
     method: "POST",
     headers: { "Content-Type": "text/plain;charset=utf-8" },
-    body: JSON.stringify({ pin: currentPin, action, ...data })
+    body: JSON.stringify({ token: currentToken, pin, action, ...data })
   });
   if (!res.ok) throw new Error(`Server error ${res.status}`);
   return await res.json();
@@ -200,7 +184,8 @@ function pasangPenjagaKeluar() {
 // Sembunyikan kartu "Memuat data…" penutup kedip layar PIN
 function gagalSesiLoading() {
   tutupSesiLoading();
-  try { sessionStorage.removeItem("absensi_pin"); } catch (e) {}
+  try { sessionStorage.removeItem("absensi_token"); } catch (e) {}
+  currentToken = "";
   document.documentElement.classList.remove("sesi-ada");
   const ps = $("pinSection");
   // riwayat.html tak punya layar PIN sendiri -> kembali ke login absensi
@@ -236,6 +221,48 @@ function terapkanDataAbsensi(data) {
   operatorPerMandor = data.operator_per_mandor || {};
 }
 
+// Pasang data hasil muat_data ke UI (dipakai login manual & auto-token).
+function pasangDataAwal(data) {
+  tutupSesiLoading();
+  daftarProyek = data.daftar_proyek || [];
+  terapkanDataAbsensi(data);
+  bidangAkses = data.bidang_terkunci || "";
+  bidangDiizinkan = data.bidang_diizinkan || (bidangAkses ? [bidangAkses] : []);
+  isAdmin = Boolean(data.is_admin);
+  $('selectProyek').innerHTML = daftarProyek.map(p =>
+    `<option value="${esc(p.nama_proyek)}">${esc(p.nama_proyek)}${p.zona_kerja ? ' — ' + esc(p.zona_kerja) : ''}</option>`
+  ).join('');
+
+  const labelP = $('labelProyek');
+  if (labelP) {
+    labelP.textContent = isAdmin
+      ? "1. Pilih Proyek / Lokasi (Admin)"
+      : (daftarProyek.length > 1 ? "1. Pilih Lokasi Proyek" : "1. Lokasi Proyek");
+  }
+  $('selectProyek').disabled = !isAdmin && daftarProyek.length <= 1;
+
+  const descFoto = $('descFoto');
+  if (descFoto) {
+    descFoto.textContent = isAdmin
+      ? "Ambil atau pilih foto bersama pekerja grup di lokasi proyek (Opsional untuk Admin)."
+      : "Ambil atau pilih foto bersama pekerja grup terpilih di lokasi proyek.";
+  }
+
+  $('inputTanggal').value = getTodayStr();
+  updateLabelTanggal();
+  if (isAdmin) {
+    $('inputTanggal').style.display = '';
+    $('inputTanggal').previousElementSibling.style.display = '';
+  } else {
+    $('inputTanggal').style.display = 'none';
+    $('inputTanggal').previousElementSibling.style.display = 'none';
+  }
+
+  onProyekChange();
+  $('pinSection').classList.add('hidden');
+  $('mainSection').classList.remove('hidden');
+}
+
 // 1. Verifikasi PIN & Muat Data Master
 async function verifikasiPin() {
   $('alertBox').style.display = 'none';
@@ -246,57 +273,23 @@ async function verifikasiPin() {
   btn.disabled = true; btn.textContent = "Memuat data...";
 
   try {
-    const data = await getApi(`?pin=${encodeURIComponent(pin)}`);
-    if (data.status !== "success") {
+    const login = await postApi("login", {}, pin);
+    if (login.status !== "success") {
       gagalSesiLoading();
-      return notif(data.message || "PIN salah.", false);
+      return notif(login.message || "PIN salah.", false);
     }
 
     tutupSesiLoading();
-    currentPin = pin;
-    // PIN disimpan per sesi tab agar halaman riwayat tidak minta PIN lagi
-    try { sessionStorage.setItem("absensi_pin", pin); } catch (e) {}
-    daftarProyek = data.daftar_proyek || [];
-    terapkanDataAbsensi(data);
-    bidangAkses = data.bidang_terkunci || "";
-    bidangDiizinkan = data.bidang_diizinkan || (bidangAkses ? [bidangAkses] : []);
-    isAdmin = Boolean(data.is_admin);
-    $('selectProyek').innerHTML = daftarProyek.map(p =>
-      `<option value="${esc(p.nama_proyek)}">${esc(p.nama_proyek)}${p.zona_kerja ? ' — ' + esc(p.zona_kerja) : ''}</option>`
-    ).join('');
-
-    const labelP = $('labelProyek');
-    if (labelP) {
-      labelP.textContent = isAdmin
-        ? "1. Pilih Proyek / Lokasi (Admin)"
-        : (daftarProyek.length > 1 ? "1. Pilih Lokasi Proyek" : "1. Lokasi Proyek");
-    }
-    $('selectProyek').disabled = !isAdmin && daftarProyek.length <= 1;
-
-    // Set deskripsi foto untuk admin vs pelaksana
-    const descFoto = $('descFoto');
-    if (descFoto) {
-      descFoto.textContent = isAdmin
-        ? "Ambil atau pilih foto bersama pekerja grup di lokasi proyek (Opsional untuk Admin)."
-        : "Ambil atau pilih foto bersama pekerja grup terpilih di lokasi proyek.";
+    currentToken = login.token;
+    // Token sesi disimpan per tab agar halaman riwayat tidak minta PIN lagi
+    try { sessionStorage.setItem("absensi_token", currentToken); } catch (e) {}
+    const data = await postApi("muat_data", {});
+    if (data.status !== "success") {
+      gagalSesiLoading();
+      return notif(data.message || "Gagal memuat data.", false);
     }
 
-    // Set date picker ke hari ini — hanya admin bisa ganti tanggal
-    $('inputTanggal').value = getTodayStr();
-    updateLabelTanggal();
-    const wrapTanggal = $('inputTanggal').parentElement.querySelector('.wrap-tanggal') || $('inputTanggal');
-    if (isAdmin) {
-      $('inputTanggal').style.display = '';
-      $('inputTanggal').previousElementSibling.style.display = '';
-    } else {
-      $('inputTanggal').style.display = 'none';
-      $('inputTanggal').previousElementSibling.style.display = 'none';
-    }
-
-    onProyekChange();
-
-    $('pinSection').classList.add('hidden');
-    $('mainSection').classList.remove('hidden');
+    pasangDataAwal(data);
   } catch (err) {
     console.error("Gagal verifikasi PIN:", err);
     notif(`Gagal terhubung ke server: ${err.message || 'Periksa sinyal internet.'}`, false);
@@ -308,12 +301,15 @@ async function verifikasiPin() {
 // Ganti tanggal absensi — reload status absen dari server
 async function onTanggalChange() {
   updateLabelTanggal();
-  if (!currentPin) return;
+  if (!currentToken) return;
 
   try {
     const tgl = getSelectedTanggal();
-    const data = await getApi(`?pin=${encodeURIComponent(currentPin)}&tanggal=${tgl}`);
-    if (data.status !== "success") return;
+    const data = await postApi("muat_data", { tanggal: tgl });
+    if (data.status !== "success") {
+      if (/sesi/i.test(data.message || "")) gagalSesiLoading();
+      return;
+    }
 
     terapkanDataAbsensi(data);
 
@@ -403,8 +399,9 @@ function tutupKonfirmasiKeluar() {
 // Helper Logout / Keluar & Ganti PIN
 function logout() {
   bukaKonfirmasiKeluar("Keluar dari form absensi? PIN harus dimasukkan lagi untuk mengisi absensi.", () => {
-    currentPin = "";
-    try { sessionStorage.removeItem("absensi_pin"); } catch (e) {}
+    postApi("keluar").catch(() => {});
+    currentToken = "";
+    try { sessionStorage.removeItem("absensi_token"); } catch (e) {}
     document.documentElement.classList.remove("sesi-ada");
     tutupSesiLoading();
     daftarProyek = [];
@@ -424,13 +421,20 @@ function logout() {
 pasangIndikatorSinyal();
 pasangPenjagaKeluar();
 
-// Auto masuk bila PIN sudah tersimpan di sesi tab ini
+// Auto masuk bila token sesi masih tersimpan di tab ini
 window.addEventListener("load", () => {
   // Hanya halaman absensi (punya selectProyek), bukan riwayat.html
   if (!$("inputPin") || !$("selectProyek")) return;
-  let pin = "";
-  try { pin = sessionStorage.getItem("absensi_pin") || ""; } catch (e) {}
-  if (!pin) return;
-  $("inputPin").value = pin;
-  verifikasiPin();
+  let token = "";
+  try { token = sessionStorage.getItem("absensi_token") || ""; } catch (e) {}
+  if (!token) return;
+  currentToken = token;
+  // Token 6 jam; kalau sudah mati, muat_data gagal dan user diminta PIN lagi
+  postApi("muat_data", {}).then(data => {
+    if (data.status !== "success") {
+      gagalSesiLoading();
+      return;
+    }
+    pasangDataAwal(data);
+  }).catch(() => {});
 });

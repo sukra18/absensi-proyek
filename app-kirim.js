@@ -189,8 +189,12 @@ async function muatUlangDariServer() {
 
   try {
     const tgl = getSelectedTanggal();
-    const data = await getApi(`?pin=${encodeURIComponent(currentPin)}&tanggal=${tgl}`);
+    const data = await postApi("muat_data", { tanggal: tgl });
     if (data.status !== "success") {
+      if (/sesi/i.test(data.message || "")) {
+        gagalSesiLoading();
+        return;
+      }
       notif("Gagal memuat data dari server.", false);
       return;
     }
