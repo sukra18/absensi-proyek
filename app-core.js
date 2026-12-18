@@ -132,10 +132,13 @@ async function fetchTimeout(url, opts = {}, timeoutMs = TIMEOUT_MS) {
 }
 
 async function postApi(action, data = {}, pin = "") {
+  const body = { action, ...data };
+  if (currentToken) body.token = currentToken;
+  if (pin) body.pin = pin;
   const res = await fetchTimeout(URL_GAS, {
     method: "POST",
     headers: { "Content-Type": "text/plain;charset=utf-8" },
-    body: JSON.stringify({ token: currentToken, pin, action, ...data })
+    body: JSON.stringify(body)
   });
   if (!res.ok) throw new Error(`Server error ${res.status}`);
   return await res.json();

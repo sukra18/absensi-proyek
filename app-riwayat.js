@@ -2,7 +2,6 @@
 // Bergantung pada app-core.js: $, esc, notif, getTodayStr, fetchTimeout, postApi, currentToken
 
 let riwayatData = [];
-let riwayatPerTanggal = [];
 let riwayatRingkasan = null;
 let riwayatMandor = [];
 let modeTampil = "tanggal";   // "tanggal" | "pekerja"
@@ -111,7 +110,6 @@ async function muatRiwayat() {
     }
 
     riwayatData = data.daftar_riwayat || [];
-    riwayatPerTanggal = data.per_tanggal || [];
     riwayatRingkasan = data.ringkasan || null;
 
     // Halaman riwayat tidak lewat verifikasiPin(), jadi status admin harus
