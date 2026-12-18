@@ -1,0 +1,131 @@
+# Absensi Pekerja Lapangan
+
+Aplikasi absensi harian pekerja proyek untuk mandor/pelaksana lapangan. Frontend statis di GitHub Pages, backend Google Apps Script, data di Google Sheets, foto bukti di Google Drive.
+
+**Live:** https://sukra18.github.io/absensi-proyek/
+
+## Fitur
+
+- Login PIN per proyek atau PIN admin; sesi memakai token 6 jam, PIN tidak dikirim lewat URL.
+- Absensi per proyek + mandor: Full (1), Setengah Hari (0,5), Absen (0).
+- Lembur 0–12 jam, uang makan otomatis untuk lembur ≥7 jam (dengan aturan zona kerja ME/Workshop).
+- Catatan per pekerja, foto kelompok, dan koordinat GPS.
+- Draft autosave: perubahan belum terkirim tetap ada setelah refresh/sinyal putus; hilang setelah kirim sukses atau logout.
+- Tambah mandor/pekerja baru tanpa membuka spreadsheet.
+- Riwayat read-only: filter tanggal, proyek, mandor, bidang; tampilan per tanggal atau per pekerja; ringkasan HOK, lembur, dan uang makan.
+- Tampilan responsif untuk HP, termasuk indikator offline dan tombol muat ulang dari server.
+
+## Arsitektur
+
+```text
+Browser (GitHub Pages)
+  index.html + app-*.js + style*.css
+          |
+          | POST JSON (token sesi)
+          v
+Google Apps Script (Code.gs)
+          |
+          +--> Google Sheets  : Master_Proyek, Master_Pekerja, Log_Absensi
+          +--> Google Drive   : foto bukti per bidang (Sipil / ME)
+```
+
+- `Code.gs` **tidak ada di repo** (gitignored). File itu disalin manual ke editor Apps Script yang terikat ke spreadsheet.
+- Frontend tidak memakai framework/build step. Semua file statis, cukup push ke `main`; GitHub Pages menyajikan dari root.
+- API selalu `POST` dengan `Content-Type: text/plain;charset=utf-8` untuk menghindari preflight CORS.
+
+## Struktur File
+
+| File | Fungsi |
+| --- | --- |
+| `index.html` | Halaman login PIN + form absensi. |
+| `riwayat.html` | Halaman riwayat absensi (read-only). |
+| `app-core.js` | API client, token sesi, state global, draft, notifikasi, navigasi. |
+| `app-pekerja.js` | Filter proyek/mandor/bidang, render kartu pekerja, status/lembur/uang makan. |
+| `app-kirim.js` | Foto + kompresi, GPS, konfirmasi kirim, muat ulang, modal tambah pekerja/mandor. |
+| `app-riwayat.js` | Muat dan render riwayat, filter, ringkasan, mode per tanggal/per pekerja. |
+| `style.css` | Style halaman absensi. |
+| `style-riwayat.css` | Style khusus halaman riwayat. |
+| `assets/` | Ikon navigasi. |
+| `Code.gs` | Backend Apps Script; **lokal saja**, tidak di-commit. |
+
+## Alur Auth
+
+1. User memasukkan PIN di `index.html`.
+2. Frontend `POST { action: "login", pin }` ke Apps Script.
+3. Server memverifikasi PIN admin (Script Properties `PIN_MASTER`) atau `PIN_Proyek` di `Master_Proyek`, lalu menerbitkan token acak yang disimpan di `CacheService` selama 6 jam.
+4. Semua request berikutnya mengirim `token`; `muat_data`, `tambah_pekerja`, `kirim_absensi`, dan `keluar` tidak lagi membawa PIN.
+5. `doGet` dinonaktifkan. Tidak ada PIN di query string atau URL.
+6. Pembatasan percobaan: 10 PIN salah per PIN → kunci 5 menit; 50 PIN salah total → kunci global 5 menit.
+7. Foto baru disimpan privat di Drive (tanpa `ANYONE_WITH_LINK`).
+
+## Menjalankan Frontend Lokal
+
+Tidak perlu install dependency.
+
+```bash
+git clone https://github.com/sukra18/absensi-proyek.git
+cd absensi-proyek
+python -m http.server 8080
+```
+
+Buka `http://localhost:8080`. Jangan buka `index.html` lewat `file://` karena fetch ke Apps Script dan `sessionStorage` bisa diblokir browser.
+
+Frontend lokal tetap memakai backend Apps Script yang sudah dideploy, jadi PIN yang valid tetap diperlukan.
+
+## Konfigurasi Backend
+
+Backend dibuat sebagai Apps Script yang terikat (bound) ke spreadsheet.
+
+1. Buka spreadsheet → **Extensions → Apps Script**.
+2. Tempel isi `Code.gs` lokal.
+3. Set **Script Properties**:
+   - `PIN_MASTER` — PIN admin.
+4. Sesuaikan `CONFIG` di bagian atas `Code.gs` bila perlu:
+   - `SHEET_PROYEK`, `SHEET_MASTER`, `SHEET_LOG`
+   - `FOLDER_FOTO_SIPIL`, `FOLDER_FOTO_ME`
+   - `TIMEZONE` (default `Asia/Jakarta`)
+5. Deploy → **New deployment** → **Web app**:
+   - Execute as: **Me**
+   - Who has access: **Anyone**
+6. Salin URL `/exec` ke `URL_GAS` di `app-core.js`.
+
+### Spreadsheet
+
+Tab utama yang dipakai backend:
+
+- `Master_Proyek` — daftar proyek, pelaksana, status, PIN proyek, bidang, zona kerja.
+- `Master_Pekerja` — data pekerja dan mandor.
+- `Log_Absensi` — satu baris per pekerja per tanggal.
+
+Header `Master_Proyek` dicari dari baris yang memuat `Nama_Proyek`; jangan mengubah urutan kolom yang sudah dipakai backend. Tab pendukung (`Log_Borongan_Kasbon`, `Rekap_Proyek`, `Master_Zona`, `Log_Transport_PP`) dipakai untuk rekap dan aturan zona.
+
+## Deploy
+
+### Frontend
+
+```bash
+git add .
+git commit -m "update"
+git push origin main
+```
+
+GitHub Pages akan memperbarui halaman dari branch `main`. Setelah deploy, lakukan hard refresh (`Ctrl+Shift+R`) karena file JS/CSS memakai query versi.
+
+### Backend
+
+`Code.gs` tidak ikut `git push`. Setiap perubahan backend:
+
+1. Tempel ulang `Code.gs` ke editor Apps Script.
+2. **Deploy → Manage deployments → Edit → New version → Deploy**.
+3. Pastikan URL `/exec` tidak berubah. Kalau berubah, update `URL_GAS` di `app-core.js`.
+
+## Catatan Keamanan
+
+- Jangan commit `Code.gs`, PIN, token, client secret, atau ID folder Drive ke repo.
+- PIN proyek saat ini 4 digit. Untuk produksi yang lebih aman, ganti ke 6 digit di `Master_Proyek` dan sesuaikan `maxlength` di `index.html`.
+- Foto lama yang pernah dibagikan publik tidak otomatis menjadi privat; audit sharing folder Drive bila perlu.
+- Token sesi disimpan di `sessionStorage` tab. Logout mencabut token di server, tetapi token tetap valid sampai kedaluwarsa bila request `keluar` gagal.
+
+## Lisensi
+
+Belum ada lisensi. Repo ini dipakai internal untuk operasional proyek.
