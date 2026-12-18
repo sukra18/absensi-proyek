@@ -6,6 +6,17 @@ let riwayatPerTanggal = [];
 let riwayatRingkasan = null;
 let riwayatMandor = [];
 let modeTampil = "tanggal";   // "tanggal" | "pekerja"
+let timerRenderRiwayat = null;
+
+// Pencarian diketik: tunda render 180 ms agar daftar 1000+ baris tidak
+// dihitung ulang tiap ketikan di HP.
+function renderRiwayatDebounced() {
+  clearTimeout(timerRenderRiwayat);
+  timerRenderRiwayat = setTimeout(() => {
+    timerRenderRiwayat = null;
+    renderRiwayat();
+  }, 180);
+}
 
 // Kotak status inline di area daftar: kosong / error / tidak cocok filter.
 // (pengganti alert untuk hasil riwayat; banner tetap untuk galat input)

@@ -140,6 +140,7 @@ function perbaruiTombolMakan(card, p) {
     ? '<i class="bi bi-check-lg"></i> Dapat Uang Makan (Lembur 7 Jam)'
     : '+ Centang Uang Makan (Lembur 7 Jam)';
   btn.disabled = !bolehTombolMakan(p);
+  btn.setAttribute('aria-pressed', p.uang_makan === 1 ? 'true' : 'false');
 }
 
 function tampilkanNotifZona() {
@@ -249,14 +250,14 @@ function renderDaftarPekerja() {
         <span class="badge-status ${badgeClass}">${badgeText}</span>
       </div>
       <div class="status-group">
-        <button type="button" class="status-btn ${p.status_hadir === 1 ? 'active-full' : ''}" onclick="setStatus(${i}, 1, this)">Full (1)</button>
-        <button type="button" class="status-btn ${p.status_hadir === 0.5 ? 'active-half' : ''}" onclick="setStatus(${i}, 0.5, this)">1/2 Hari</button>
-        <button type="button" class="status-btn ${p.status_hadir === 0 ? 'active-absent' : ''}" onclick="setStatus(${i}, 0, this)">Absen (0)</button>
+        <button type="button" class="status-btn ${p.status_hadir === 1 ? 'active-full' : ''}" onclick="setStatus(${i}, 1, this)" aria-pressed="${p.status_hadir === 1}">Full (1)</button>
+        <button type="button" class="status-btn ${p.status_hadir === 0.5 ? 'active-half' : ''}" onclick="setStatus(${i}, 0.5, this)" aria-pressed="${p.status_hadir === 0.5}">1/2 Hari</button>
+        <button type="button" class="status-btn ${p.status_hadir === 0 ? 'active-absent' : ''}" onclick="setStatus(${i}, 0, this)" aria-pressed="${p.status_hadir === 0}">Absen (0)</button>
       </div>
 
       <!-- Shortcut: sekali tekan langsung lembur 7 jam + uang makan -->
       <button type="button" class="quick7-btn ${p.jam_lembur === 7 && p.uang_makan === 1 ? 'active-quick7' : ''}"
-        onclick="toggleLembur7(${i}, this)" ${p.status_hadir === 0 ? 'disabled' : ''}>
+        onclick="toggleLembur7(${i}, this)" ${p.status_hadir === 0 ? 'disabled' : ''} aria-pressed="${p.jam_lembur === 7 && p.uang_makan === 1}">
         ${p.jam_lembur === 7 && p.uang_makan === 1 ? 'Lembur 7 Jam + Makan (aktif)' : 'Lembur 7 Jam + Makan'}
       </button>
 
@@ -267,7 +268,7 @@ function renderDaftarPekerja() {
           <i class="bi bi-chevron-down lembur-chev"></i>
         </summary>
         <div class="lembur-body">
-          <button type="button" class="meal-btn ${p.uang_makan === 1 ? 'active-meal' : ''}" onclick="toggleMakan(${i}, this)" ${bolehTombolMakan(p) ? '' : 'disabled'}>
+          <button type="button" class="meal-btn ${p.uang_makan === 1 ? 'active-meal' : ''}" onclick="toggleMakan(${i}, this)" ${bolehTombolMakan(p) ? '' : 'disabled'} aria-pressed="${p.uang_makan === 1}">
             ${p.uang_makan === 1 ? '<i class="bi bi-check-lg"></i> Dapat Uang Makan (Lembur 7 Jam)' : '+ Centang Uang Makan (Lembur 7 Jam)'}
           </button>
           <div class="lembur-header">
@@ -284,8 +285,8 @@ function renderDaftarPekerja() {
             </div>
           </div>
           <div class="extra-inputs">
-            <input type="number" class="input-lembur" min="0" max="12" step="0.5" placeholder="Jam" value="${p.jam_lembur || ''}" oninput="onInputLembur(${i}, this.value)">
-            <input type="text" placeholder="Catatan singkat (opsional)" value="${esc(p.catatan)}" oninput="onInputCatatan(${i}, this.value)">
+            <input type="number" class="input-lembur" min="0" max="12" step="0.5" placeholder="Jam" value="${p.jam_lembur || ''}" oninput="onInputLembur(${i}, this.value)" aria-label="Jam lembur">
+            <input type="text" placeholder="Catatan singkat (opsional)" value="${esc(p.catatan)}" oninput="onInputCatatan(${i}, this.value)" aria-label="Catatan singkat">
           </div>
         </div>
       </details>
@@ -314,6 +315,7 @@ function toggleLembur7(i, btn) {
     const nyala = p.jam_lembur === 7 && p.uang_makan === 1;
     btn.className = `quick7-btn ${nyala ? 'active-quick7' : ''}`;
     btn.textContent = nyala ? 'Lembur 7 Jam + Makan (aktif)' : 'Lembur 7 Jam + Makan';
+    btn.setAttribute('aria-pressed', nyala ? 'true' : 'false');
   }
 }
 
@@ -463,10 +465,13 @@ function setStatus(i, val, btn) {
   if (val === 0) { p.uang_makan = 0; p.jam_lembur = 0; }
 
   const card = btn.closest('.worker-item');
-  card.querySelectorAll('.status-btn').forEach(b => b.className = 'status-btn');
+  card.querySelectorAll('.status-btn').forEach(b => {
+    b.className = 'status-btn';
+    b.setAttribute('aria-pressed', 'false');
+  });
   btn.className = `status-btn ${val === 1 ? 'active-full' : val === 0.5 ? 'active-half' : 'active-absent'}`;
+  btn.setAttribute('aria-pressed', 'true');
 
-  // Kartu ME tidak punya panel lembur/uang makan
   perbaruiTombolMakan(card, p);
 
   if (val === 0) {
@@ -492,6 +497,7 @@ function sinkronQuick7(i, card) {
   btn.disabled = p.status_hadir === 0;
   btn.className = `quick7-btn ${nyala ? 'active-quick7' : ''}`;
   btn.textContent = nyala ? 'Lembur 7 Jam + Makan (aktif)' : 'Lembur 7 Jam + Makan';
+  btn.setAttribute('aria-pressed', nyala ? 'true' : 'false');
 }
 
 function toggleMakan(i, btn) {

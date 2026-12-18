@@ -9,7 +9,7 @@
   <meta http-equiv="Expires" content="0">
   <title>Riwayat Absensi</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-  <link rel="stylesheet" href="style.css?v=8.0">
+  <link rel="stylesheet" href="style.css?v=8.1">
   <link rel="stylesheet" href="style-riwayat.css?v=8.3">
   <script>
     // Sesi dibuka di halaman absensi. Tanpa sesi -> ke sana; dengan sesi -> cegah kedip.
@@ -31,7 +31,7 @@
   </div>
 
   <div class="container">
-    <div id="alertBox" class="alert"></div>
+    <div id="alertBox" class="alert" role="alert" aria-live="assertive"></div>
 
     <div id="sesiLoading" class="card">
       <p style="margin:0; text-align:center; color:#4b5563;">Memuat data…</p>
@@ -81,7 +81,8 @@
       <div class="card" id="cardFilter" style="display:none;">
         <h2>Filter</h2>
         <div class="search-wrapper">
-          <input type="text" id="inputCari" class="search-input" placeholder="Cari nama pekerja atau mandor..." oninput="renderRiwayat()">
+          <label for="inputCari" class="sr-only">Cari riwayat</label>
+          <input type="text" id="inputCari" class="search-input" placeholder="Cari nama pekerja atau mandor..." oninput="renderRiwayatDebounced()" aria-label="Cari nama pekerja atau mandor">
           <button type="button" class="search-clear" onclick="bersihkanCari()" aria-label="Hapus pencarian"><i class="bi bi-x-lg"></i></button>
         </div>
         <label for="selectMandorFilter" style="margin-top:4px;">Mandor</label>
@@ -130,8 +131,8 @@
     </div>
   </dialog>
 
-  <script src="app-core.js?v=8.14"></script>
-  <script src="app-riwayat.js?v=8.13"></script>
+  <script src="app-core.js?v=8.15"></script>
+  <script src="app-riwayat.js?v=8.14"></script>
 </body>
 
 </html>

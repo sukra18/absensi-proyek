@@ -79,6 +79,7 @@ function togglePin() {
   if (btn) {
     btn.innerHTML = `<i class="bi bi-eye${tampil ? '-slash' : ''}"></i>`;
     btn.setAttribute('aria-label', tampil ? 'Sembunyikan PIN' : 'Tampilkan PIN');
+    btn.setAttribute('aria-pressed', tampil ? 'true' : 'false');
     btn.title = tampil ? 'Sembunyikan PIN' : 'Tampilkan PIN';
   }
 }
