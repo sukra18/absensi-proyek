@@ -198,6 +198,75 @@ function tutupSesiLoading() {
   if (el) el.style.display = "none";
 }
 
+// muat_data aman diulang (idempoten, baca saja): 1x coba lagi jeda 1,2 dtk
+// bila jaringan kelap-kelip. kirim_absensi TIDAK lewat sini — tidak boleh dobel.
+async function muatData(data = {}, ulang = 1) {
+  let res = null;
+  for (let i = 0; i <= ulang; i++) {
+    res = await postApi("muat_data", data).catch(() => null);
+    if (res && res.status === "success") return res;
+    // Sesi mati tidak ada gunanya diulang — langsung balik ke layar PIN
+    if (res && /sesi/i.test(res.message || "")) return res;
+    if (i < ulang) await new Promise(r => setTimeout(r, 1200));
+  }
+  return res || { status: "error", message: "Server tidak merespons." };
+}
+
+// Draft autosave: perubahan form tersimpan di localStorage per
+// tanggal+proyek+mandor, dipulihkan saat refresh/sinyal putus sebelum kirim.
+function kunciDraft() {
+  return `${getSelectedTanggal()}|${$('selectProyek').value}|${$('selectMandor').value}`;
+}
+function simpanDraft() {
+  try {
+    if (!currentToken || !$("selectMandor").value) return;
+    const semua = JSON.parse(localStorage.getItem("absensi_draft") || "{}");
+    const rows = {};
+    pekerjaTampil.forEach(p => {
+      rows[p.id_pekerja || p.nama_pekerja] = {
+        s: p.status_hadir, j: p.jam_lembur, m: p.uang_makan, c: p.catatan || ""
+      };
+    });
+    semua[kunciDraft()] = { t: Date.now(), rows };
+    // Buang draft lebih tua dari 2 hari
+    for (const k of Object.keys(semua)) {
+      if (Date.now() - (semua[k].t || 0) > 172800000) delete semua[k];
+    }
+    localStorage.setItem("absensi_draft", JSON.stringify(semua));
+  } catch (e) { /* localStorage diblokir: abaikan */ }
+}
+function pulihkanDraft() {
+  try {
+    const semua = JSON.parse(localStorage.getItem("absensi_draft") || "{}");
+    const d = semua[kunciDraft()];
+    if (!d || Date.now() - d.t > 172800000) return false;
+    let dipakai = 0;
+    pekerjaTampil.forEach(p => {
+      const row = d.rows[p.id_pekerja || p.nama_pekerja];
+      if (!row) return;
+      dipakai++;
+      p.status_hadir = row.s;
+      p.jam_lembur = Number(row.j) || 0;
+      p.uang_makan = Number(row.m) || 0;
+      p.catatan = row.c || "";
+    });
+    return dipakai > 0;
+  } catch (e) { return false; }
+}
+function hapusSemuaDraft() {
+  try { localStorage.removeItem("absensi_draft"); } catch (e) {}
+}
+
+function hapusDraftGrup() {
+  try {
+    const semua = JSON.parse(localStorage.getItem("absensi_draft") || "{}");
+    if (semua[kunciDraft()]) {
+      delete semua[kunciDraft()];
+      localStorage.setItem("absensi_draft", JSON.stringify(semua));
+    }
+  } catch (e) {}
+}
+
 function terapkanDataAbsensi(data) {
   semuaPekerja = (data.daftar_pekerja || []).map(p => {
     const sh = p.status_hadir !== undefined ? p.status_hadir : 1;
@@ -283,7 +352,7 @@ async function verifikasiPin() {
     currentToken = login.token;
     // Token sesi disimpan per tab agar halaman riwayat tidak minta PIN lagi
     try { sessionStorage.setItem("absensi_token", currentToken); } catch (e) {}
-    const data = await postApi("muat_data", {});
+    const data = await muatData({});
     if (data.status !== "success") {
       gagalSesiLoading();
       return notif(data.message || "Gagal memuat data.", false);
@@ -305,7 +374,7 @@ async function onTanggalChange() {
 
   try {
     const tgl = getSelectedTanggal();
-    const data = await postApi("muat_data", { tanggal: tgl });
+    const data = await muatData({ tanggal: tgl });
     if (data.status !== "success") {
       if (/sesi/i.test(data.message || "")) gagalSesiLoading();
       return;
@@ -401,6 +470,7 @@ function logout() {
   bukaKonfirmasiKeluar("Keluar dari form absensi? PIN harus dimasukkan lagi untuk mengisi absensi.", () => {
     postApi("keluar").catch(() => {});
     currentToken = "";
+    hapusSemuaDraft();
     try { sessionStorage.removeItem("absensi_token"); } catch (e) {}
     document.documentElement.classList.remove("sesi-ada");
     tutupSesiLoading();
@@ -430,7 +500,7 @@ window.addEventListener("load", () => {
   if (!token) return;
   currentToken = token;
   // Token 6 jam; kalau sudah mati, muat_data gagal dan user diminta PIN lagi
-  postApi("muat_data", {}).then(data => {
+  muatData({}).then(data => {
     if (data.status !== "success") {
       gagalSesiLoading();
       return;

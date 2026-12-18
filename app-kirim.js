@@ -3,6 +3,10 @@
 function simpanFoto(dataUrl) {
   $('infoFoto').textContent = "Memproses foto...";
   const img = new Image();
+  img.onerror = () => {
+    resetFoto();
+    notif("Foto gagal diproses. Coba ambil atau pilih foto lain.", false);
+  };
   img.onload = () => {
     const c = document.createElement('canvas'), maxW = 1024;
     let w = img.width, h = img.height;
@@ -22,6 +26,10 @@ function simpanFoto(dataUrl) {
 function prosesFoto(e) {
   const file = e.target.files && e.target.files[0];
   if (!file) return;
+  if (!/^image\//.test(file.type || "")) {
+    e.target.value = "";
+    return notif("File harus berupa gambar (JPG/PNG).", false);
+  }
   const r = new FileReader();
   r.onload = ev => simpanFoto(ev.target.result);
   r.readAsDataURL(file);
@@ -109,7 +117,7 @@ async function kirimAbsensi() {
   const jumlahFull = pekerjaDikirim.filter(p => p.status_hadir === 1).length;
   const jumlahSetengah = pekerjaDikirim.filter(p => p.status_hadir === 0.5).length;
   const jumlahAbsen = pekerjaDikirim.filter(p => p.status_hadir === 0).length;
-  const totalLembur = pekerjaDikirim.reduce((s, p) => s + (Number(p.jam_lembur) || 0), 0);
+  const totalLembur = pekerjaDikirim.reduce((s, p) => s + (Number(p.jam_lembur) || 0), 0); // Number(NaN)||0=0
   const jumlahMakan = pekerjaDikirim.filter(p => p.uang_makan === 1).length;
 
   $('konfirmasiRingkasan').innerHTML = `
@@ -169,6 +177,7 @@ async function kirimAbsensiProses() {
         p._orig_makan = p.uang_makan;
         p._orig_catatan = p.catatan;
       });
+      hapusDraftGrup();
       renderDaftarPekerja();
     } else {
       notif(res.message || "Gagal menyimpan absensi.", false);
@@ -189,7 +198,7 @@ async function muatUlangDariServer() {
 
   try {
     const tgl = getSelectedTanggal();
-    const data = await postApi("muat_data", { tanggal: tgl });
+    const data = await muatData({ tanggal: tgl });
     if (data.status !== "success") {
       if (/sesi/i.test(data.message || "")) {
         gagalSesiLoading();

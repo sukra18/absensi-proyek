@@ -86,7 +86,7 @@ async function muatRiwayat() {
 
   try {
     const proyekFilter = $('selectProyekFilter') ? $('selectProyekFilter').value : '';
-    const data = await postApi("muat_data", {
+    const data = await muatData({
       mode: "riwayat", dari, sampai, proyek: proyekFilter
     });
 
@@ -488,6 +488,7 @@ function bersihkanCari() {
 function keluarRiwayat() {
   bukaKonfirmasiKeluar("Keluar ke halaman absensi? Sesi PIN akan ditutup dan harus masuk lagi.", () => {
     postApi("keluar").catch(() => {});
+    hapusSemuaDraft();
     try { sessionStorage.removeItem("absensi_token"); } catch (e) {}
     pindahHalaman("index.html", "Membuka form absensi…");
   });
