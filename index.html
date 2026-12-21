@@ -74,7 +74,7 @@
 
         <label for="selectProyek" id="labelProyek">1. Pilih Proyek / Lokasi</label>
         <select id="selectProyek" onchange="onProyekChange()"></select>
-        <div id="notifZonaLuar" class="notif-zona-luar" style="display:none;"></div>
+        <div id="notifZonaLuar" class="notif-zona-luar" role="status" aria-live="polite" style="display:none;"></div>
 
         <div id="wrapFilterBidang" style="display:none;">
           <label for="selectFilterBidang">Bidang</label>
@@ -94,7 +94,7 @@
           <button type="button" class="btn-secondary btn-small" onclick="bukaModal(true)">+ Mandor Baru</button>
         </div>
         <select id="selectMandor" onchange="onMandorChange()"></select>
-        <div id="warningOperatorLain" class="warning-operator" style="display:none;"></div>
+        <div id="warningOperatorLain" class="warning-operator" role="status" aria-live="polite" style="display:none;"></div>
       </div>
 
       <!-- DAFTAR PEKERJA -->
@@ -137,7 +137,7 @@
         <button type="button" class="btn-secondary" onclick="bukaKamera()" style="margin-bottom:8px;">Ambil Foto Kamera</button>
         <button type="button" class="btn-secondary" onclick="$('inputGaleri').click()">Pilih dari Galeri</button>
         <img id="previewFoto" alt="Preview Foto">
-        <p id="infoFoto" style="font-size:var(--fs-kecil); color:var(--success); font-weight:700; margin:8px 0 0;"></p>
+        <p id="infoFoto" role="status" aria-live="polite" style="font-size:var(--fs-kecil); color:var(--success); font-weight:700; margin:8px 0 0;"></p>
       </div>
 
       <!-- MODAL KAMERA (webcam laptop) -->

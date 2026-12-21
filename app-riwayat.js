@@ -6,6 +6,10 @@ let riwayatRingkasan = null;
 let riwayatMandor = [];
 let modeTampil = "tanggal";   // "tanggal" | "pekerja"
 let timerRenderRiwayat = null;
+const BATAS_HARI_AWAL = 7;
+const BATAS_PEKERJA_AWAL = 30;
+let batasHari = BATAS_HARI_AWAL;
+let batasPekerja = BATAS_PEKERJA_AWAL;
 
 // Pencarian diketik: tunda render 180 ms agar daftar 1000+ baris tidak
 // dihitung ulang tiap ketikan di HP.
@@ -126,6 +130,8 @@ async function muatRiwayat() {
     riwayatMandor = [...new Set(riwayatData.map(r => r.nama_mandor).filter(Boolean))].sort();
 
     isiSelectMandor();
+    batasHari = BATAS_HARI_AWAL;
+    batasPekerja = BATAS_PEKERJA_AWAL;
     renderRiwayat();
 
     $('cardRingkasan').style.display = riwayatRingkasan ? 'block' : 'none';
@@ -326,8 +332,15 @@ function renderRiwayat() {
   }
 
   $('daftarRiwayat').innerHTML = modeTampil === "pekerja"
-    ? renderPerPekerja(hasil)
-    : renderPerTanggal(hasil);
+    ? renderPerPekerja(hasil, batasPekerja)
+    : renderPerTanggal(hasil, batasHari);
+}
+
+// Tampilkan lebih banyak tanpa memuat ulang dari server
+function tampilkanRiwayatLagi() {
+  if (modeTampil === "pekerja") batasPekerja += BATAS_PEKERJA_AWAL;
+  else batasHari += BATAS_HARI_AWAL;
+  renderRiwayat();
 }
 
 // Format bobot HOK: 1 -> "1", 1.5 -> "1.5", 0.75 -> "0.75"
@@ -337,16 +350,19 @@ function fmtHok(n) {
 }
 
 // ---- MODE 1: dikelompokkan per tanggal, dilipat ----
-function renderPerTanggal(hasil) {
+function renderPerTanggal(hasil, batas = batasHari) {
   const grup = {};
   hasil.forEach(r => {
     if (!grup[r.tanggal]) grup[r.tanggal] = [];
     grup[r.tanggal].push(r);
   });
 
-  const tanggalUrut = Object.keys(grup).sort();
+  const tanggalUrut = Object.keys(grup).sort().reverse(); // terbaru dulu, yang pertama dibuka
+  const batasEfektif = qAktif() ? tanggalUrut.length : Math.max(1, batas);
+  const tanggalTampil = tanggalUrut.slice(0, batasEfektif);
+  const adaLagi = tanggalTampil.length < tanggalUrut.length;
 
-  return tanggalUrut.map((tgl, idx) => {
+  const html = tanggalTampil.map((tgl, idx) => {
     const [y, m, d] = tgl.split("-").map(Number);
     const labelTgl = new Date(y, m - 1, d).toLocaleDateString("id-ID", {
       weekday: "long", day: "numeric", month: "long", year: "numeric"
@@ -386,6 +402,11 @@ function renderPerTanggal(hasil) {
       </details>
     `;
   }).join('');
+
+  const tombol = adaLagi
+    ? `<div class="riwayat-loadmore"><button type="button" class="btn-secondary" onclick="tampilkanRiwayatLagi()">Tampilkan ${Math.min(BATAS_HARI_AWAL, tanggalUrut.length - tanggalTampil.length)} hari lagi (${tanggalTampil.length}/${tanggalUrut.length})</button></div>`
+    : '';
+  return html + tombol;
 }
 
 function qAktif() {
@@ -393,7 +414,7 @@ function qAktif() {
 }
 
 // ---- MODE 2: satu baris per pekerja, kolom per tanggal ----
-function renderPerPekerja(hasil) {
+function renderPerPekerja(hasil, batas = batasPekerja) {
   // Kumpulkan pekerja unik + tanggal unik
   const pekerjaMap = {};
   const tanggalSet = new Set();
@@ -421,9 +442,12 @@ function renderPerPekerja(hasil) {
 
   const pekerjaList = Object.values(pekerjaMap).sort(sortPekerja);
   const tanggalUrut = [...tanggalSet].sort();
+  const batasEfektif = qAktif() ? pekerjaList.length : Math.max(1, batas);
+  const tampil = pekerjaList.slice(0, batasEfektif);
+  const adaLagi = tampil.length < pekerjaList.length;
 
-  // Hitung agregat per pekerja
-  pekerjaList.forEach(p => {
+  // Hitung agregat per pekerja yang tampil
+  tampil.forEach(p => {
     Object.values(p.perTgl).forEach(r => {
       const sh = Number(r.status_hadir) || 0;
       p.hok += r.hok != null ? Number(r.hok) : sh;
@@ -438,7 +462,7 @@ function renderPerPekerja(hasil) {
     return `<th>${d}/${m}</th>`;
   }).join('');
 
-  const baris = pekerjaList.map(p => {
+  const baris = tampil.map(p => {
     const sel = tanggalUrut.map(t => {
       const r = p.perTgl[t];
       if (!r) return `<td class="rp-kosong">&middot;</td>`;
@@ -476,6 +500,7 @@ function renderPerPekerja(hasil) {
       <strong>1</strong> full &middot; <strong>½</strong> setengah hari &middot; <strong>0</strong> absen &middot;
       <strong>j</strong> jam lembur &middot; <strong>M</strong> uang makan &middot; <strong>&middot;</strong> tidak ada data
     </p>
+    ${adaLagi ? `<div class="riwayat-loadmore"><button type="button" class="btn-secondary" onclick="tampilkanRiwayatLagi()">Tampilkan ${Math.min(BATAS_PEKERJA_AWAL, pekerjaList.length - tampil.length)} pekerja lagi (${tampil.length}/${pekerjaList.length})</button></div>` : ''}
   `;
 }
 
