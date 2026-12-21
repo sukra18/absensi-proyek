@@ -415,7 +415,7 @@ function keRiwayat(e) {
     pindahHalaman("riwayat.html", "Membuka riwayat…");
     return;
   }
-  bukaKonfirmasiKeluar("Ada absensi yang belum dikirim. Pindah ke riwayat? Perubahan pada form ini hilang.", () => {
+  bukaKonfirmasiKeluar("Ada absensi yang belum dikirim. Pindah ke riwayat? Perubahan tersimpan sebagai draft dan dipulihkan saat kembali.", () => {
     pindahHalaman("riwayat.html", "Membuka riwayat…");
   });
 }
@@ -471,7 +471,7 @@ function tutupKonfirmasiKeluar() {
 
 // Helper Logout / Keluar & Ganti PIN
 function logout() {
-  bukaKonfirmasiKeluar("Keluar dari form absensi? PIN harus dimasukkan lagi untuk mengisi absensi.", () => {
+  bukaKonfirmasiKeluar("Keluar dari form absensi? PIN harus dimasukkan lagi dan draft yang belum dikirim akan dihapus.", () => {
     postApi("keluar").catch(() => {});
     currentToken = "";
     hapusSemuaDraft();

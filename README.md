@@ -54,9 +54,10 @@ Google Apps Script (Code.gs)
 2. Frontend `POST { action: "login", pin }` ke Apps Script.
 3. Server memverifikasi PIN admin (Script Properties `PIN_MASTER`) atau `PIN_Proyek` di `Master_Proyek`, lalu menerbitkan token acak yang disimpan di `CacheService` selama 6 jam.
 4. Semua request berikutnya mengirim `token`; `muat_data`, `tambah_pekerja`, `kirim_absensi`, dan `keluar` tidak lagi membawa PIN.
-5. `doGet` dinonaktifkan. Tidak ada PIN di query string atau URL.
-6. Pembatasan percobaan: 10 PIN salah per PIN → kunci 5 menit; 50 PIN salah total → kunci global 5 menit.
-7. Foto baru disimpan privat di Drive (tanpa `ANYONE_WITH_LINK`).
+5. Setiap request membaca ulang `Master_Proyek`; perubahan status/bidang/PIN proyek langsung membatalkan akses token lama.
+6. `doGet` dinonaktifkan. Tidak ada PIN di query string atau URL.
+7. Pembatasan percobaan: 10 PIN salah per PIN → kunci 5 menit; 50 PIN salah total → kunci global 5 menit.
+8. Foto baru disimpan privat di Drive (tanpa `ANYONE_WITH_LINK`).
 
 ## Menjalankan Frontend Lokal
 

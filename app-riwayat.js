@@ -495,7 +495,7 @@ function bersihkanCari() {
 }
 
 function keluarRiwayat() {
-  bukaKonfirmasiKeluar("Keluar ke halaman absensi? Sesi PIN akan ditutup dan harus masuk lagi.", () => {
+  bukaKonfirmasiKeluar("Keluar ke halaman absensi? Sesi PIN akan ditutup, harus masuk lagi, dan draft yang belum dikirim ikut dihapus.", () => {
     postApi("keluar").catch(() => {});
     hapusSemuaDraft();
     try { sessionStorage.removeItem("absensi_token"); } catch (e) {}
