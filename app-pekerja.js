@@ -100,7 +100,7 @@ function onMandorChange() {
   }
 
   pulihkanDraft();
-  paksaMakanZonaLuar();
+  paksaAturanMakan();
   tampilkanNotifZona();
   renderDaftarPekerja();
 }
@@ -118,6 +118,43 @@ function bidangPekerjaIniME(p) {
   return b === "ME" || b === "Workshop";
 }
 
+// Khusus Mandor Sukarmin: pekerja (bukan mandor itu sendiri) tidak dapat uang makan.
+const MANDOR_TANPA_MAKAN_PEKERJA = "mandor sukarmin";
+function namaMandorPekerja(p) {
+  const dariPekerja = String((p && p.nama_mandor) || "").trim();
+  if (dariPekerja) return dariPekerja;
+  const sel = $('selectMandor');
+  return sel ? String(sel.value || "").trim() : "";
+}
+function pekerjaIniMandor(p) {
+  return /^mandor\b/i.test(String((p && p.keahlian) || "").trim());
+}
+function blokirMakanKarenaMandorSukarmin(p) {
+  const nama = namaMandorPekerja(p).toLowerCase();
+  return nama.startsWith(MANDOR_TANPA_MAKAN_PEKERJA) && !pekerjaIniMandor(p);
+}
+function aturanMakanAktif(p, jam) {
+  if (blokirMakanKarenaMandorSukarmin(p)) return false;
+  if (zonaLuarDariPekerja() && bidangPekerjaIniME(p)) return false;
+  return Number(jam) >= 7;
+}
+function quick7Aktif(p) {
+  if (blokirMakanKarenaMandorSukarmin(p)) return p.jam_lembur === 7;
+  return p.jam_lembur === 7 && p.uang_makan === 1;
+}
+function labelQuick7(p) {
+  if (blokirMakanKarenaMandorSukarmin(p)) {
+    return quick7Aktif(p) ? 'Lembur 7 Jam (aktif)' : 'Lembur 7 Jam';
+  }
+  return quick7Aktif(p) ? 'Lembur 7 Jam + Makan (aktif)' : 'Lembur 7 Jam + Makan';
+}
+function labelTombolMakan(p) {
+  if (blokirMakanKarenaMandorSukarmin(p)) return 'Uang Makan Tidak Berlaku (Mandor Sukarmin)';
+  return p.uang_makan === 1
+    ? '<i class="bi bi-check-lg"></i> Dapat Uang Makan (Lembur 7 Jam)'
+    : '+ Centang Uang Makan (Lembur 7 Jam)';
+}
+
 // Batas aman input lembur: angka valid 0..12, selain itu dianggap 0.
 function angkaJam(v) {
   const n = Number(v);
@@ -128,6 +165,7 @@ function angkaJam(v) {
 // bisa dimatikan. ME/WS di zona luar kota memakai Insentif Harian.
 function bolehTombolMakan(p) {
   if (p.status_hadir === 0) return false;
+  if (blokirMakanKarenaMandorSukarmin(p)) return false;
   if (zonaLuarDariPekerja() && bidangPekerjaIniME(p)) return false;
   return p.jam_lembur >= 7 || p.uang_makan === 1;
 }
@@ -136,9 +174,7 @@ function perbaruiTombolMakan(card, p) {
   const btn = card ? card.querySelector('.meal-btn') : null;
   if (!btn) return;
   btn.className = `meal-btn ${p.uang_makan === 1 ? 'active-meal' : ''}`;
-  btn.innerHTML = p.uang_makan === 1
-    ? '<i class="bi bi-check-lg"></i> Dapat Uang Makan (Lembur 7 Jam)'
-    : '+ Centang Uang Makan (Lembur 7 Jam)';
+  btn.innerHTML = labelTombolMakan(p);
   btn.disabled = !bolehTombolMakan(p);
   btn.setAttribute('aria-pressed', p.uang_makan === 1 ? 'true' : 'false');
 }
@@ -146,15 +182,23 @@ function perbaruiTombolMakan(card, p) {
 function tampilkanNotifZona() {
   const el = $('notifZonaLuar');
   if (!el) return;
-  const aktif = zonaLuarDariPekerja() && pekerjaTampil.some(bidangPekerjaIniME);
-  el.textContent = aktif ? "Zona Luar Kota \u2014 Uang makan lembur diganti Insentif Harian otomatis." : "";
-  el.style.display = aktif ? "block" : "none";
+  const pesan = [];
+  if (zonaLuarDariPekerja() && pekerjaTampil.some(bidangPekerjaIniME)) {
+    pesan.push("Zona Luar Kota \u2014 Uang makan lembur diganti Insentif Harian otomatis.");
+  }
+  if (pekerjaTampil.some(blokirMakanKarenaMandorSukarmin)) {
+    pesan.push("Mandor Sukarmin \u2014 Uang makan tidak berlaku untuk pekerja.");
+  }
+  el.textContent = pesan.join(" ");
+  el.style.display = pesan.length ? "block" : "none";
 }
 
-// Paksa uang makan mati untuk pekerja ME/WS saat proyek zona 3-6.
-function paksaMakanZonaLuar() {
-  if (!zonaLuarDariPekerja()) return;
-  pekerjaTampil.forEach(p => { if (bidangPekerjaIniME(p)) p.uang_makan = 0; });
+// Paksa uang makan mati untuk ME/WS zona 3-6 dan pekerja Mandor Sukarmin.
+function paksaAturanMakan() {
+  pekerjaTampil.forEach(p => {
+    if (blokirMakanKarenaMandorSukarmin(p)) p.uang_makan = 0;
+    else if (zonaLuarDariPekerja() && bidangPekerjaIniME(p)) p.uang_makan = 0;
+  });
 }
 
 // Helper: Cek apakah pekerja memiliki perubahan data dibanding data awal hari ini
@@ -256,9 +300,9 @@ function renderDaftarPekerja() {
       </div>
 
       <!-- Shortcut: sekali tekan langsung lembur 7 jam + uang makan -->
-      <button type="button" class="quick7-btn ${p.jam_lembur === 7 && p.uang_makan === 1 ? 'active-quick7' : ''}"
-        onclick="toggleLembur7(${i}, this)" ${p.status_hadir === 0 ? 'disabled' : ''} aria-pressed="${p.jam_lembur === 7 && p.uang_makan === 1}">
-        ${p.jam_lembur === 7 && p.uang_makan === 1 ? 'Lembur 7 Jam + Makan (aktif)' : 'Lembur 7 Jam + Makan'}
+      <button type="button" class="quick7-btn ${quick7Aktif(p) ? 'active-quick7' : ''}"
+        onclick="toggleLembur7(${i}, this)" ${p.status_hadir === 0 ? 'disabled' : ''} aria-pressed="${quick7Aktif(p)}">
+        ${labelQuick7(p)}
       </button>
 
       <!-- Panel Lembur & Catatan — diciutkan agar kartu ringkas -->
@@ -269,7 +313,7 @@ function renderDaftarPekerja() {
         </summary>
         <div class="lembur-body">
           <button type="button" class="meal-btn ${p.uang_makan === 1 ? 'active-meal' : ''}" onclick="toggleMakan(${i}, this)" ${bolehTombolMakan(p) ? '' : 'disabled'} aria-pressed="${p.uang_makan === 1}">
-            ${p.uang_makan === 1 ? '<i class="bi bi-check-lg"></i> Dapat Uang Makan (Lembur 7 Jam)' : '+ Centang Uang Makan (Lembur 7 Jam)'}
+            ${labelTombolMakan(p)}
           </button>
           <div class="lembur-header">
             <span class="lembur-label">Jam Lembur:</span>
@@ -301,7 +345,7 @@ function toggleLembur7(i, btn) {
   const p = pekerjaTampil[i];
   if (p.status_hadir === 0) return notif("Pekerja ini berstatus Absen. Ubah status hadir dahulu.", false);
 
-  const aktif = p.jam_lembur === 7 && p.uang_makan === 1;
+  const aktif = quick7Aktif(p);
   const card = document.querySelector(`.worker-item[data-idx="${i}"]`);
   const panel = card ? card.querySelector('.lembur-wrapper') : null;
   const sebelumnyaTerbuka = panel ? panel.open : false;
@@ -312,9 +356,9 @@ function toggleLembur7(i, btn) {
   if (panel) panel.open = sebelumnyaTerbuka;
 
   if (btn) {
-    const nyala = p.jam_lembur === 7 && p.uang_makan === 1;
+    const nyala = quick7Aktif(p);
     btn.className = `quick7-btn ${nyala ? 'active-quick7' : ''}`;
-    btn.textContent = nyala ? 'Lembur 7 Jam + Makan (aktif)' : 'Lembur 7 Jam + Makan';
+    btn.textContent = labelQuick7(p);
     btn.setAttribute('aria-pressed', nyala ? 'true' : 'false');
   }
 }
@@ -327,11 +371,7 @@ function setLembur(i, jam) {
 
   // Otomatis aktifkan uang makan HANYA jika lembur 7 jam ke atas.
   // Pengecualian ME/WS di proyek Zona 3-6: makan lembur diganti Insentif Harian.
-  if (p.jam_lembur >= 7 && !(zonaLuarDariPekerja() && bidangPekerjaIniME(p))) {
-    p.uang_makan = 1;
-  } else {
-    p.uang_makan = 0;
-  }
+  p.uang_makan = aturanMakanAktif(p, p.jam_lembur) ? 1 : 0;
 
   const card = document.querySelector(`.worker-item[data-idx="${i}"]`);
   if (card) {
@@ -374,11 +414,7 @@ function onInputLembur(i, val) {
 
   // Otomatis aktifkan uang makan HANYA jika lembur 7 jam ke atas.
   // Pengecualian ME/WS di proyek Zona 3-6: makan lembur diganti Insentif Harian.
-  if (p.jam_lembur >= 7 && !(zonaLuarDariPekerja() && bidangPekerjaIniME(p))) {
-    p.uang_makan = 1;
-  } else {
-    p.uang_makan = 0;
-  }
+  p.uang_makan = aturanMakanAktif(p, p.jam_lembur) ? 1 : 0;
 
   if (card) {
     perbaruiTombolMakan(card, p);
@@ -407,8 +443,7 @@ function setSemuaLembur(jam) {
     // Lewati pekerja berstatus Absen jika set lembur
     if (targetJam > 0 && p.status_hadir === 0) return;
     p.jam_lembur = targetJam;
-    // ME/WS di Zona 3-6 tidak diterimakan uang makan (pengganti Insentif Harian)
-    p.uang_makan = targetJam >= 7 && !(zonaLuarDariPekerja() && bidangPekerjaIniME(p)) ? 1 : 0;
+    p.uang_makan = aturanMakanAktif(p, targetJam) ? 1 : 0;
     count++;
   });
 
@@ -493,16 +528,23 @@ function sinkronQuick7(i, card) {
   const p = pekerjaTampil[i];
   const btn = (card || document.querySelector(`.worker-item[data-idx="${i}"]`))?.querySelector('.quick7-btn');
   if (!btn) return;
-  const nyala = p.jam_lembur === 7 && p.uang_makan === 1;
+  const nyala = quick7Aktif(p);
   btn.disabled = p.status_hadir === 0;
   btn.className = `quick7-btn ${nyala ? 'active-quick7' : ''}`;
-  btn.textContent = nyala ? 'Lembur 7 Jam + Makan (aktif)' : 'Lembur 7 Jam + Makan';
+  btn.textContent = labelQuick7(p);
   btn.setAttribute('aria-pressed', nyala ? 'true' : 'false');
 }
 
 function toggleMakan(i, btn) {
   const p = pekerjaTampil[i];
   if (p.status_hadir === 0) return;
+  if (blokirMakanKarenaMandorSukarmin(p)) {
+    p.uang_makan = 0;
+    perbaruiTombolMakan(btn && btn.closest ? btn.closest('.worker-item') : null, p);
+    sinkronQuick7(i);
+    updateBadgeKartu(i);
+    return notif("Uang makan tidak berlaku untuk pekerja Mandor Sukarmin.", false);
+  }
   if (zonaLuarDariPekerja() && bidangPekerjaIniME(p)) {
     p.uang_makan = 0;
     return notif("Zona Luar Kota \u2014 Uang makan lembur diganti Insentif Harian otomatis.", false);
