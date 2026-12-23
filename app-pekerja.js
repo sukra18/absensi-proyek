@@ -33,15 +33,26 @@ function onProyekChange(overrideMandor = "") {
     }
   }
 
-  const mandors = [...new Set(semuaPekerja
-    .filter(p => (abaikanProyek() || p.proyek_default === proyek) && p.nama_mandor && cocokFilterBidang(p))
-    .map(p => p.nama_mandor))];
+  // Mandor dari Master_Proyek (kolom Mandor) ikut tampil walau belum ada
+  // pekerja di Master_Pekerja untuk proyek ini; digabung dengan mandor pekerja.
+  const mandorMaster = info
+    ? (Array.isArray(info.mandor_list) && info.mandor_list.length
+        ? info.mandor_list
+        : (info.mandor ? [info.mandor] : []))
+    : [];
+  const mandors = [...new Set([
+    ...mandorMaster,
+    ...semuaPekerja
+      .filter(p => (abaikanProyek() || p.proyek_default === proyek) && p.nama_mandor && cocokFilterBidang(p))
+      .map(p => p.nama_mandor)
+  ].map(namaMandorBaku).filter(Boolean))];
   const sel = $('selectMandor');
   sel.innerHTML = mandors.length
     ? mandors.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join('')
     : '<option value="">-- Belum ada mandor (+ Mandor Baru) --</option>';
 
-  if (overrideMandor && mandors.includes(overrideMandor)) sel.value = overrideMandor;
+  const targetMandor = namaMandorBaku(overrideMandor);
+  if (targetMandor && mandors.includes(targetMandor)) sel.value = targetMandor;
   onMandorChange();
   tampilkanNotifZona();
 }
@@ -72,6 +83,12 @@ function cocokFilterBidang(p) {
 
 function onBidangChange() {
   onProyekChange($('selectMandor').value);
+}
+
+function namaMandorBaku(nama) {
+  const s = String(nama || "").trim();
+  if (!s) return "";
+  return /^mandor\b/i.test(s) ? s : `Mandor ${s}`;
 }
 
 function onMandorChange() {

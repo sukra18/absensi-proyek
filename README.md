@@ -11,7 +11,7 @@ Aplikasi absensi harian pekerja proyek untuk mandor/pelaksana lapangan. Frontend
 - Lembur 0–12 jam, uang makan otomatis untuk lembur ≥7 jam (dengan aturan zona kerja ME/Workshop; pekerja Mandor Sukarmin tidak dapat uang makan, kecuali mandor itu sendiri).
 - Catatan per pekerja, foto kelompok, dan koordinat GPS.
 - Draft autosave: perubahan belum terkirim tetap ada setelah refresh/sinyal putus; hilang setelah kirim sukses atau logout.
-- Tambah mandor/pekerja baru tanpa membuka spreadsheet.
+- Tambah mandor/pekerja baru tanpa membuka spreadsheet; daftar mandor proyek ikut kolom Mandor di Master_Proyek.
 - Riwayat read-only: filter tanggal, proyek, mandor, bidang; tampilan per tanggal atau per pekerja; ringkasan HOK, lembur, dan uang makan.
 - Tampilan responsif untuk HP, termasuk indikator offline dan tombol muat ulang dari server.
 
