@@ -83,13 +83,22 @@ function jepretKamera() {
   simpanFoto(dataUrl);
 }
 
+let gpsCache = null;
+
 function getGPS() {
+  if (gpsCache && Date.now() - gpsCache.waktu < 300000) {
+    return Promise.resolve(gpsCache.nilai);
+  }
   return new Promise(res => {
     if (!navigator.geolocation) return res("GPS tidak didukung");
     navigator.geolocation.getCurrentPosition(
-      p => res(`${p.coords.latitude.toFixed(6)}, ${p.coords.longitude.toFixed(6)}`),
-      () => res("GPS gagal/tidak diizinkan"),
-      { enableHighAccuracy: true, timeout: 8000 }
+      p => {
+        const nilai = `${p.coords.latitude.toFixed(6)}, ${p.coords.longitude.toFixed(6)}`;
+        gpsCache = { nilai, waktu: Date.now() };
+        res(nilai);
+      },
+      () => res(gpsCache ? gpsCache.nilai : "GPS gagal/tidak diizinkan"),
+      { enableHighAccuracy: false, timeout: 3500, maximumAge: 60000 }
     );
   });
 }

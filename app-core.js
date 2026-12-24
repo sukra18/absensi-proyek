@@ -356,10 +356,14 @@ async function verifikasiPin() {
     currentToken = login.token;
     // Token sesi disimpan per tab agar halaman riwayat tidak minta PIN lagi
     try { sessionStorage.setItem("absensi_token", currentToken); } catch (e) {}
-    const data = await muatData({});
-    if (data.status !== "success") {
-      gagalSesiLoading();
-      return notif(data.message || "Gagal memuat data.", false);
+    // Server sudah mengirim data awal bersama token (hemat satu request).
+    let data = login;
+    if (!Array.isArray(login.daftar_proyek)) {
+      data = await muatData({});
+      if (data.status !== "success") {
+        gagalSesiLoading();
+        return notif(data.message || "Gagal memuat data.", false);
+      }
     }
 
     pasangDataAwal(data);
