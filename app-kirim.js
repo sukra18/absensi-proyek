@@ -247,9 +247,10 @@ function isiSelectKeahlian(bidang) {
   sel.value = daftar.includes(nilaiLama) ? nilaiLama : cadangan;
 }
 
-// Daftar "Pekerja Sudah Terdaftar" hanya menampilkan pekerja dari proyek lain
-// yang nama lengkapnya sama dengan isi kolom Nama. Tidak ada nama pekerja lain
-// yang dibocorkan ke dropdown.
+// Daftar "Pekerja Sudah Terdaftar" hanya menampilkan pekerja yang namanya
+// sama dengan isi kolom Nama. Bila ID sudah dipakai di proyek ini, opsi
+// ditandai "baru:" agar didaftarkan sebagai baris baru (ID baru), bukan
+// memakai ulang ID yang akan ditolak server.
 function isiPekerjaLama(namaDicari) {
   const sel = $('selectPekerjaLama');
   if (!sel) return;
@@ -260,7 +261,7 @@ function isiPekerjaLama(namaDicari) {
   );
   const unik = {};
   if (nama) semuaPekerja.forEach(p => {
-    if (!p.id_pekerja || terpakai.has(p.id_pekerja)) return;
+    if (!p.id_pekerja) return;
     if (namaPekerjaNormal(p.nama_pekerja) !== nama) return;
     if (!unik[p.id_pekerja]) unik[p.id_pekerja] = p;
   });
@@ -269,11 +270,22 @@ function isiPekerjaLama(namaDicari) {
   );
   sel.innerHTML =
     '<option value="">— Orang baru —</option>' +
-    daftar.map(p => `<option value="${esc(p.id_pekerja)}">${esc(p.nama_pekerja)} — ${esc(p.bidang || 'Sipil')} di ${esc(p.proyek_default)}</option>`).join('');
+    daftar.map(p => {
+      const sudahDiProyekIni = terpakai.has(p.id_pekerja);
+      const nilai = sudahDiProyekIni ? `baru:${p.id_pekerja}` : p.id_pekerja;
+      const lokasi = sudahDiProyekIni
+        ? 'proyek ini (baris baru)'
+        : `di ${esc(p.proyek_default)}`;
+      return `<option value="${esc(nilai)}">${esc(p.nama_pekerja)} — ${esc(p.keahlian || '-')} — ${esc(p.bidang || 'Sipil')} ${lokasi}</option>`;
+    }).join('');
 }
 
-// Pilih orang yang sudah terdaftar: ID dipakai ulang, jabatan boleh beda
-function pakaiPekerjaLama(id) {
+// Pilih orang yang sudah terdaftar: ID dipakai ulang untuk proyek lain.
+// Opsi "baru:<id>" dari proyek ini hanya mengisi nama; simpan sebagai baris baru.
+function pakaiPekerjaLama(pilihan) {
+  const nilai = String(pilihan || "");
+  const modeBaru = nilai.startsWith("baru:");
+  const id = modeBaru ? nilai.slice(5) : nilai;
   const p = semuaPekerja.find(x => x.id_pekerja === id);
   const inputNama = $('inputNamaBaru');
   const selBidang = $('selectBidang');
@@ -287,7 +299,9 @@ function pakaiPekerjaLama(id) {
   if (selBidang && p.bidang) selBidang.value = p.bidang;
   isiSelectKeahlian(selBidang ? selBidang.value : "Sipil");
   const selK = $('selectKeahlian');
-  if (selK && [...selK.options].some(o => o.value === p.keahlian)) selK.value = p.keahlian;
+  if (!modeBaru && selK && [...selK.options].some(o => o.value === p.keahlian)) {
+    selK.value = p.keahlian;
+  }
   cekNamaDuplikatPekerja();
 }
 
@@ -303,8 +317,10 @@ function cekNamaDuplikatPekerja() {
   if (!el || !input) return;
   const nama = namaPekerjaNormal(input.value);
   const selLama = $('selectPekerjaLama');
-  const idLama = selLama ? selLama.value : "";
-  if (!idLama && isAdmin && !isTambahMandor && selLama) isiPekerjaLama(input.value);
+  const pilihanLama = selLama ? selLama.value : "";
+  const modeBaru = String(pilihanLama).startsWith("baru:");
+  const idLama = modeBaru ? "" : pilihanLama;
+  if (!pilihanLama && isAdmin && !isTambahMandor && selLama) isiPekerjaLama(input.value);
   if (!nama || idLama) {
     el.style.display = 'none';
     el.innerHTML = '';
@@ -401,8 +417,9 @@ async function simpanPekerja() {
 
   btn.disabled = true; btn.textContent = "Menyimpan...";
 
+  const pilihanLama = $('selectPekerjaLama') ? $('selectPekerjaLama').value : "";
   const payload = {
-    id_pekerja: $('selectPekerjaLama') ? $('selectPekerjaLama').value : "",
+    id_pekerja: String(pilihanLama).startsWith("baru:") ? "" : pilihanLama,
     nama_pekerja: nama,
     keahlian: keahlian,
     proyek_default: proyek,
