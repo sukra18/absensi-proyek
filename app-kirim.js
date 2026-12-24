@@ -247,16 +247,21 @@ function isiSelectKeahlian(bidang) {
   sel.value = daftar.includes(nilaiLama) ? nilaiLama : cadangan;
 }
 
-function isiPekerjaLama() {
+// Daftar "Pekerja Sudah Terdaftar" hanya menampilkan pekerja dari proyek lain
+// yang nama lengkapnya sama dengan isi kolom Nama. Tidak ada nama pekerja lain
+// yang dibocorkan ke dropdown.
+function isiPekerjaLama(namaDicari) {
   const sel = $('selectPekerjaLama');
   if (!sel) return;
+  const nama = namaPekerjaNormal(namaDicari || "");
   const proyek = $('selectProyek').value;
   const terpakai = new Set(
     semuaPekerja.filter(p => p.proyek_default === proyek).map(p => p.id_pekerja)
   );
   const unik = {};
-  semuaPekerja.forEach(p => {
+  if (nama) semuaPekerja.forEach(p => {
     if (!p.id_pekerja || terpakai.has(p.id_pekerja)) return;
+    if (namaPekerjaNormal(p.nama_pekerja) !== nama) return;
     if (!unik[p.id_pekerja]) unik[p.id_pekerja] = p;
   });
   const daftar = Object.values(unik).sort((a, b) =>
@@ -274,6 +279,7 @@ function pakaiPekerjaLama(id) {
   const selBidang = $('selectBidang');
   if (!p) {
     inputNama.readOnly = false;
+    cekNamaDuplikatPekerja();
     return;
   }
   inputNama.value = p.nama_pekerja;
@@ -296,7 +302,9 @@ function cekNamaDuplikatPekerja() {
   const input = $('inputNamaBaru');
   if (!el || !input) return;
   const nama = namaPekerjaNormal(input.value);
-  const idLama = $('selectPekerjaLama') ? $('selectPekerjaLama').value : "";
+  const selLama = $('selectPekerjaLama');
+  const idLama = selLama ? selLama.value : "";
+  if (!idLama && isAdmin && !isTambahMandor && selLama) isiPekerjaLama(input.value);
   if (!nama || idLama) {
     el.style.display = 'none';
     el.innerHTML = '';
@@ -342,9 +350,12 @@ function bukaModal(mandorMode) {
   // memakai ID baru per orang, jadi picker hanya untuk admin non-Workshop.
   if (wrapLama) wrapLama.style.display = (isAdmin && !mandorMode) ? 'block' : 'none';
   if (isAdmin && !mandorMode) {
-    isiPekerjaLama();
+    isiPekerjaLama("");
     $('selectPekerjaLama').value = "";
     $('inputNamaBaru').readOnly = false;
+  } else if ($('selectPekerjaLama')) {
+    // Bersihkan opsi lama agar nama pekerja proyek lain tidak tertinggal di DOM.
+    $('selectPekerjaLama').innerHTML = '<option value="">— Orang baru —</option>';
   }
   // Bidang: admin selalu bisa pilih (termasuk saat tambah mandor),
   // default mengikuti filter bidang yang sedang aktif.
