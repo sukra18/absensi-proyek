@@ -282,6 +282,46 @@ function pakaiPekerjaLama(id) {
   isiSelectKeahlian(selBidang ? selBidang.value : "Sipil");
   const selK = $('selectKeahlian');
   if (selK && [...selK.options].some(o => o.value === p.keahlian)) selK.value = p.keahlian;
+  cekNamaDuplikatPekerja();
+}
+
+function namaPekerjaNormal(s) {
+  return String(s || "").trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+// Peringatan bila nama yang diketik sudah dipakai pekerja lain (proyek lain
+// atau proyek ini). Tidak memblokir: pengguna tetap bisa lanjut sebagai orang baru.
+function cekNamaDuplikatPekerja() {
+  const el = $('warningNamaDuplikat');
+  const input = $('inputNamaBaru');
+  if (!el || !input) return;
+  const nama = namaPekerjaNormal(input.value);
+  const idLama = $('selectPekerjaLama') ? $('selectPekerjaLama').value : "";
+  if (!nama || idLama) {
+    el.style.display = 'none';
+    el.innerHTML = '';
+    return;
+  }
+  const cocok = semuaPekerja.filter(p => namaPekerjaNormal(p.nama_pekerja) === nama);
+  if (!cocok.length) {
+    el.style.display = 'none';
+    el.innerHTML = '';
+    return;
+  }
+  const proyekSekarang = $('selectProyek').value;
+  const diProyekLain = cocok.some(p => p.proyek_default !== proyekSekarang);
+  const rincian = cocok.map(p =>
+    `\u2022 ${esc(p.id_pekerja)} \u2014 ${esc(p.proyek_default)}`
+  ).join('<br>');
+  const saran = diProyekLain
+    ? (isAdmin
+      ? 'Jika orang yang sama, pilih lewat "Pekerja Sudah Terdaftar" agar ID lama dipakai.'
+      : 'Jika orang yang sama, hubungi admin agar ID lama dipakai.')
+    : '';
+  el.innerHTML =
+    `<b>Nama "${esc(input.value.trim())}" sudah terdaftar:</b><br>${rincian}` +
+    (saran ? `<br>${esc(saran)}` : '');
+  el.style.display = 'block';
 }
 
 // 6. Modal Tambah Mandor / Pekerja
@@ -332,6 +372,7 @@ function bukaModal(mandorMode) {
     }
   }
   $('inputNamaBaru').value = "";
+  cekNamaDuplikatPekerja();
 
   $('modalPekerja').showModal();
 }
@@ -349,21 +390,30 @@ async function simpanPekerja() {
 
   btn.disabled = true; btn.textContent = "Menyimpan...";
 
+  const payload = {
+    id_pekerja: $('selectPekerjaLama') ? $('selectPekerjaLama').value : "",
+    nama_pekerja: nama,
+    keahlian: keahlian,
+    proyek_default: proyek,
+    nama_mandor: mandorKirim,
+    bidang: (() => {
+      if (isAdmin) return $('selectBidang') ? $('selectBidang').value : "";
+      if (bidangDiizinkan && bidangDiizinkan.length > 1) {
+        return $('selectBidang') ? $('selectBidang').value : bidangDiizinkan[0];
+      }
+      return (bidangDiizinkan && bidangDiizinkan[0]) || bidangAkses || "";
+    })()
+  };
+
   try {
-    const res = await postApi("tambah_pekerja", {
-      id_pekerja: $('selectPekerjaLama') ? $('selectPekerjaLama').value : "",
-      nama_pekerja: nama,
-      keahlian: keahlian,
-      proyek_default: proyek,
-      nama_mandor: mandorKirim,
-      bidang: (() => {
-        if (isAdmin) return $('selectBidang') ? $('selectBidang').value : "";
-        if (bidangDiizinkan && bidangDiizinkan.length > 1) {
-          return $('selectBidang') ? $('selectBidang').value : bidangDiizinkan[0];
-        }
-        return (bidangDiizinkan && bidangDiizinkan[0]) || bidangAkses || "";
-      })()
-    });
+    let res = await postApi("tambah_pekerja", payload);
+    // Server meminta konfirmasi bila nama sama sudah terdaftar di proyek lain
+    // (terutama untuk pelaksana yang daftar pekerja proyek lain tidak dimuat).
+    if (res.status === "warning") {
+      if (!confirm(`${res.message}\n\nTetap daftarkan sebagai orang baru?`)) return;
+      payload.konfirmasi_nama_sama = true;
+      res = await postApi("tambah_pekerja", payload);
+    }
 
     if (res.status === "success") {
       semuaPekerja.push({

@@ -184,7 +184,8 @@
     <p id="modalSub" style="font-size:var(--fs-kecil); color:var(--primary); font-weight:700; margin:-4px 0 12px;"></p>
 
     <label for="inputNamaBaru" id="labelNama">Nama Lengkap</label>
-    <input type="text" id="inputNamaBaru" placeholder="Nama lengkap">
+    <input type="text" id="inputNamaBaru" placeholder="Nama lengkap" oninput="cekNamaDuplikatPekerja()">
+    <div id="warningNamaDuplikat" class="warning-operator" style="display:none;"></div>
 
     <div id="wrapperKeahlian">
       <label for="selectKeahlian">Keahlian / Jabatan</label>
@@ -227,7 +228,7 @@
 
   <script src="app-core.js?v=8.17"></script>
   <script src="app-pekerja.js?v=8.6"></script>
-  <script src="app-kirim.js?v=8.15"></script>
+  <script src="app-kirim.js?v=8.16"></script>
 </body>
 
 </html>
