@@ -221,10 +221,15 @@ async function muatData(data = {}, ulang = 1) {
 function kunciDraft() {
   return `${getSelectedTanggal()}|${$('selectProyek').value}|${$('selectMandor').value}`;
 }
+function bacaDraftSemua() {
+  try { return JSON.parse(localStorage.getItem("absensi_draft") || "{}"); }
+  catch (e) { return {}; }
+}
+
 function simpanDraft() {
   try {
     if (!currentToken || !$("selectMandor").value) return;
-    const semua = JSON.parse(localStorage.getItem("absensi_draft") || "{}");
+    const semua = bacaDraftSemua();
     const rows = {};
     pekerjaTampil.forEach(p => {
       rows[p.id_pekerja || p.nama_pekerja] = {
@@ -241,7 +246,7 @@ function simpanDraft() {
 }
 function pulihkanDraft() {
   try {
-    const semua = JSON.parse(localStorage.getItem("absensi_draft") || "{}");
+    const semua = bacaDraftSemua();
     const d = semua[kunciDraft()];
     if (!d || Date.now() - d.t > 172800000) return false;
     let dipakai = 0;
@@ -263,7 +268,7 @@ function hapusSemuaDraft() {
 
 function hapusDraftGrup() {
   try {
-    const semua = JSON.parse(localStorage.getItem("absensi_draft") || "{}");
+    const semua = bacaDraftSemua();
     if (semua[kunciDraft()]) {
       delete semua[kunciDraft()];
       localStorage.setItem("absensi_draft", JSON.stringify(semua));
@@ -271,26 +276,28 @@ function hapusDraftGrup() {
   } catch (e) {}
 }
 
+function normalisasiPekerja(p) {
+  const sh = p.status_hadir !== undefined ? p.status_hadir : 1;
+  const jl = Number(p.jam_lembur || 0);
+  const um = Number(p.uang_makan || 0);
+  const ct = p.catatan || "";
+  const sudah = !!p.sudah_absen;
+  return {
+    ...p,
+    status_hadir: sh,
+    jam_lembur: jl,
+    uang_makan: um,
+    catatan: ct,
+    sudah_absen: sudah,
+    _orig_status: sudah ? sh : null,
+    _orig_lembur: sudah ? jl : null,
+    _orig_makan: sudah ? um : null,
+    _orig_catatan: sudah ? ct : null
+  };
+}
+
 function terapkanDataAbsensi(data) {
-  semuaPekerja = (data.daftar_pekerja || []).map(p => {
-    const sh = p.status_hadir !== undefined ? p.status_hadir : 1;
-    const jl = Number(p.jam_lembur || 0);
-    const um = Number(p.uang_makan || 0);
-    const ct = p.catatan || "";
-    const sudah = !!p.sudah_absen;
-    return {
-      ...p,
-      status_hadir: sh,
-      jam_lembur: jl,
-      uang_makan: um,
-      catatan: ct,
-      sudah_absen: sudah,
-      _orig_status: sudah ? sh : null,
-      _orig_lembur: sudah ? jl : null,
-      _orig_makan: sudah ? um : null,
-      _orig_catatan: sudah ? ct : null
-    };
-  });
+  semuaPekerja = (data.daftar_pekerja || []).map(normalisasiPekerja);
   operatorPerMandor = data.operator_per_mandor || {};
 }
 

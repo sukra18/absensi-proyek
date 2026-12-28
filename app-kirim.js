@@ -453,18 +453,14 @@ async function simpanPekerja() {
     }
 
     if (res.status === "success") {
-      semuaPekerja.push({
+      semuaPekerja.push(normalisasiPekerja({
         ...res.pekerja,
         status_hadir: 1,
         jam_lembur: 0,
         uang_makan: 0,
         catatan: "",
-        sudah_absen: false,
-        _orig_status: null,
-        _orig_lembur: null,
-        _orig_makan: null,
-        _orig_catatan: null
-      });
+        sudah_absen: false
+      }));
       $('modalPekerja').close();
       const targetMandor = (res.pekerja && res.pekerja.nama_mandor) ? res.pekerja.nama_mandor : mandorKirim;
       if (isTambahMandor) onProyekChange(targetMandor);

@@ -11,7 +11,8 @@ Aplikasi absensi harian pekerja proyek untuk mandor/pelaksana lapangan. Frontend
 - Lembur 0–12 jam, uang makan otomatis untuk lembur ≥7 jam (dengan aturan zona kerja ME/Workshop; pekerja Mandor Sukarmin tidak dapat uang makan, kecuali mandor itu sendiri).
 - Catatan per pekerja, foto kelompok, dan koordinat GPS.
 - Draft autosave: perubahan belum terkirim tetap ada setelah refresh/sinyal putus; hilang setelah kirim sukses atau logout.
-- Tambah mandor/pekerja baru tanpa membuka spreadsheet; daftar mandor proyek ikut kolom Mandor di Master_Proyek.
+- Tambah mandor/pekerja baru tanpa membuka spreadsheet; daftar mandor proyek ikut kolom Mandor di `Master_Proyek`.
+- Dropdown dan filter rekap dinamis: `Proyek_Default`, `Nama_Mandor`, filter `Rekap_Mingguan`, dan filter `Rekap_Upah` mengikuti proyek/mandor aktif di `Master_Proyek`.
 - Riwayat read-only: filter tanggal, proyek, mandor, bidang; tampilan per tanggal atau per pekerja; ringkasan HOK, lembur, dan uang makan.
 - Tampilan responsif untuk HP, termasuk indikator offline dan tombol muat ulang dari server.
 
@@ -25,7 +26,8 @@ Browser (GitHub Pages)
           v
 Google Apps Script (Code.gs)
           |
-          +--> Google Sheets  : Master_Proyek, Master_Pekerja, Log_Absensi
+          +--> Google Sheets  : Master_Proyek, Master_Pekerja, Log_Absensi,
+          |                     Rekap_Mingguan, Rekap_Upah
           +--> Google Drive   : foto bukti per bidang (Sipil / ME)
 ```
 
@@ -54,7 +56,7 @@ Google Apps Script (Code.gs)
 2. Frontend `POST { action: "login", pin }` ke Apps Script.
 3. Server memverifikasi PIN admin (Script Properties `PIN_MASTER`) atau `PIN_Proyek` di `Master_Proyek`, lalu menerbitkan token acak yang disimpan di `CacheService` selama 6 jam.
 4. Semua request berikutnya mengirim `token`; `muat_data`, `tambah_pekerja`, `kirim_absensi`, dan `keluar` tidak lagi membawa PIN.
-5. Setiap request membaca ulang `Master_Proyek`; perubahan status/bidang/PIN proyek langsung membatalkan akses token lama.
+5. Otorisasi dicek ulang terhadap `Master_Proyek` (cache 30 detik; `onEdit` pada `Master_Proyek` menghapus cache) sehingga perubahan status/bidang/PIN proyek membatalkan akses token lama.
 6. `doGet` dinonaktifkan. Tidak ada PIN di query string atau URL.
 7. Pembatasan percobaan: 10 PIN salah per PIN → kunci 5 menit; 50 PIN salah total → kunci global 5 menit.
 8. Foto baru disimpan privat di Drive (tanpa `ANYONE_WITH_LINK`).
@@ -85,20 +87,30 @@ Backend dibuat sebagai Apps Script yang terikat (bound) ke spreadsheet.
    - `SHEET_PROYEK`, `SHEET_MASTER`, `SHEET_LOG`
    - `FOLDER_FOTO_SIPIL`, `FOLDER_FOTO_ME`
    - `TIMEZONE` (default `Asia/Jakarta`)
-5. Deploy → **New deployment** → **Web app**:
+5. Simpan, lalu jalankan sekali fungsi **`sinkronValidasiProyekPekerja()`** dari editor Apps Script. Fungsi ini mengisi daftar helper dan validasi dropdown/filter dari `Master_Proyek`. Tanpa langkah ini dropdown/filter rekap masih memakai daftar lama.
+6. Deploy → **New deployment** → **Web app**:
    - Execute as: **Me**
    - Who has access: **Anyone**
-6. Salin URL `/exec` ke `URL_GAS` di `app-core.js`.
+7. Salin URL `/exec` ke `URL_GAS` di `app-core.js`.
 
 ### Spreadsheet
 
 Tab utama yang dipakai backend:
 
-- `Master_Proyek` — daftar proyek, pelaksana, status, PIN proyek, bidang, zona kerja.
+- `Master_Proyek` — daftar proyek, pelaksana, status, PIN proyek, bidang, mandor, zona kerja.
+  - Header dicari dari baris yang memuat `Nama_Proyek`.
+  - Dipakai sebagai satu-satunya sumber daftar proyek aktif dan mandor untuk dropdown/filter.
 - `Master_Pekerja` — data pekerja dan mandor.
+  - Header baris 1 wajib berurutan A–K: `ID_Pekerja`, `Nama_Pekerja`, `Keahlian`, `Proyek_Default`, `Nama_Mandor`, `Status`, `Upah_Harian`, `Tarif_Lembur_Per_Jam`, `Tarif_Uang_Makan`, `Bidang`, `Tarif_Transport`. Backend membatalkan penulisan bila urutan berubah.
+  - Kolom helper tersembunyi N–Q diisi otomatis oleh `sinkronValidasiProyekPekerja()`: `Daftar_Proyek_Valid`, `Daftar_Mandor_Valid`, `Filter_Proyek_Rekap`, `Filter_Mandor_Rekap`. Jangan diisi manual.
+  - Dropdown `Proyek_Default` (D) dan `Nama_Mandor` (E) memakai kolom N dan O.
 - `Log_Absensi` — satu baris per pekerja per tanggal.
+  - Backend hanya menulis kolom A–N. Kolom O–X adalah ARRAYFORMULA/lookup; jangan ditimpa skrip.
+- `Rekap_Mingguan` — rekap mingguan; filter proyek di `F3`, mandor di `F4`, bidang di `F6`, data mulai baris 9, baris total `JUMLAH UPAH / TOTAL MINGGUAN` dirapikan otomatis (`rapikanBarisRekap`).
+- `Rekap_Upah` — rekap upah; filter proyek di `H3`, mandor di `K3`, bidang di `N3`, data mulai baris 11.
+- `Master_Zona` dan `Log_Transport_PP` hanya direferensikan formula sheet; skrip tidak membuka/menulis kedua tab itu.
 
-Header `Master_Proyek` dicari dari baris yang memuat `Nama_Proyek`; jangan mengubah urutan kolom yang sudah dipakai backend. Tab pendukung (`Log_Borongan_Kasbon`, `Rekap_Proyek`, `Master_Zona`, `Log_Transport_PP`) dipakai untuk rekap dan aturan zona.
+Filter `Rekap_Mingguan` dan `Rekap_Upah` memakai validasi rentang ke kolom helper P/Q, jadi perubahan di `Master_Proyek` (proyek/mandor aktif baru) cukup disinkronkan lewat `sinkronValidasiProyekPekerja()`. Edit pada `Master_Proyek` juga memicu sinkron lewat `onEdit`.
 
 ## Deploy
 
@@ -110,7 +122,7 @@ git commit -m "update"
 git push origin main
 ```
 
-GitHub Pages akan memperbarui halaman dari branch `main`. Setelah deploy, lakukan hard refresh (`Ctrl+Shift+R`) karena file JS/CSS memakai query versi.
+GitHub Pages akan memperbarui halaman dari branch `main`. Setelah deploy, lakukan hard refresh (`Ctrl+Shift+R`) karena file JS/CSS memakai query versi. Jika mengubah JS, naikkan juga query versi di `index.html`/`riwayat.html`.
 
 ### Backend
 
@@ -118,7 +130,8 @@ GitHub Pages akan memperbarui halaman dari branch `main`. Setelah deploy, lakuka
 
 1. Tempel ulang `Code.gs` ke editor Apps Script.
 2. **Deploy → Manage deployments → Edit → New version → Deploy**.
-3. Pastikan URL `/exec` tidak berubah. Kalau berubah, update `URL_GAS` di `app-core.js`.
+3. Jika mengubah logika dropdown/filter atau struktur `Master_Proyek`, jalankan `sinkronValidasiProyekPekerja()` sekali dari editor.
+4. Pastikan URL `/exec` tidak berubah. Kalau berubah, update `URL_GAS` di `app-core.js`.
 
 ## Catatan Keamanan
 
