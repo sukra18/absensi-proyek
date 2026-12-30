@@ -12,7 +12,7 @@ Aplikasi absensi harian pekerja proyek untuk mandor/pelaksana lapangan. Frontend
 - Catatan per pekerja, foto kelompok, dan koordinat GPS.
 - Draft autosave: perubahan belum terkirim tetap ada setelah refresh/sinyal putus; hilang setelah kirim sukses atau logout.
 - Tambah mandor/pekerja baru tanpa membuka spreadsheet; mandor baru ditambahkan ke `Master_Proyek` pada proyek/bidang yang sesuai sehingga ikut daftar mandor proyek.
-- Dropdown dan filter rekap dinamis: `Proyek_Default`, `Nama_Mandor`, filter `Rekap_Mingguan`, dan filter `Rekap_Upah` mengikuti proyek/mandor aktif di `Master_Proyek`. Filter mandor di `Rekap_Mingguan` (`F4`) dan `Rekap_Upah` (`K3`) otomatis menyesuaikan proyek yang dipilih.
+- Dropdown dan filter rekap dinamis: `Proyek_Default`, `Nama_Mandor`, filter `Rekap_Mingguan`, dan filter `Rekap_Upah` mengikuti proyek/mandor aktif di `Master_Proyek`. Filter mandor di `Rekap_Mingguan` (`F4`) dan `Rekap_Upah` (`K3`) otomatis menyesuaikan proyek dan bidang yang dipilih.
 - Riwayat read-only: filter tanggal, proyek, mandor, bidang; tampilan per tanggal atau per pekerja; ringkasan HOK, lembur, dan uang makan.
 - Tampilan responsif untuk HP, termasuk indikator offline dan tombol muat ulang dari server.
 
@@ -104,14 +104,14 @@ Tab utama yang dipakai backend:
   - Header baris 1 wajib berurutan A–K: `ID_Pekerja`, `Nama_Pekerja`, `Keahlian`, `Proyek_Default`, `Nama_Mandor`, `Status`, `Upah_Harian`, `Tarif_Lembur_Per_Jam`, `Tarif_Uang_Makan`, `Bidang`, `Tarif_Transport`. Backend membatalkan penulisan bila urutan berubah.
   - Kolom helper tersembunyi N–S diisi otomatis oleh `sinkronValidasiProyekPekerja()`: `Daftar_Proyek_Valid` (N), `Daftar_Mandor_Valid` (O), `Filter_Proyek_Rekap` (P), `Filter_Mandor_Rekap` (Q), `Mandor_Rekap_Mingguan` (R), `Mandor_Rekap_Upah` (S). Jangan diisi manual.
   - Dropdown `Proyek_Default` (D) dan `Nama_Mandor` (E) memakai kolom N dan O.
-  - Kolom R/S berisi `Semua Mandor` + mandor proyek terpilih di masing-masing sheet rekap; `onEdit` pada `F3`/`H3` memperbarui daftar R/S dan mereset `F4`/`K3` ke `Semua Mandor` bila nilai lama tidak ada di proyek baru.
+  - Kolom R/S berisi `Semua Mandor` + mandor yang cocok dengan proyek dan bidang terpilih di masing-masing sheet rekap; `onEdit` pada `F3`/`F6` (Rekap_Mingguan) dan `H3`/`N3` (Rekap_Upah) memperbarui daftar R/S dan mereset `F4`/`K3` ke `Semua Mandor` bila nilai lama tidak ada di kombinasi baru.
 - `Log_Absensi` — satu baris per pekerja per tanggal.
   - Backend hanya menulis kolom A–N. Kolom O–X adalah ARRAYFORMULA/lookup; jangan ditimpa skrip.
 - `Rekap_Mingguan` — rekap mingguan; filter proyek di `F3`, mandor di `F4`, bidang di `F6`, data mulai baris 9, baris total `JUMLAH UPAH / TOTAL MINGGUAN` dirapikan otomatis (`rapikanBarisRekap`).
 - `Rekap_Upah` — rekap upah; filter proyek di `H3`, mandor di `K3`, bidang di `N3`, data mulai baris 11.
 - `Master_Zona` dan `Log_Transport_PP` hanya direferensikan formula sheet; skrip tidak membuka/menulis kedua tab itu.
 
-Filter `Rekap_Mingguan` dan `Rekap_Upah` memakai validasi rentang ke kolom helper P/R dan P/S, jadi perubahan di `Master_Proyek` (proyek/mandor aktif baru) cukup disinkronkan lewat `sinkronValidasiProyekPekerja()`. Edit pada `Master_Proyek` juga memicu sinkron lewat `onEdit`. Saat filter proyek diubah (`Rekap_Mingguan!F3` atau `Rekap_Upah!H3`), `onEdit` membangun ulang daftar mandor kolom R/S sesuai proyek terpilih. Bila proyek yang sedang dipilih sudah nonaktif/dihapus, sinkronisasi mereset filter proyek ke `Semua Proyek`.
+Filter `Rekap_Mingguan` dan `Rekap_Upah` memakai validasi rentang ke kolom helper P/R dan P/S, jadi perubahan di `Master_Proyek` (proyek/mandor aktif baru) cukup disinkronkan lewat `sinkronValidasiProyekPekerja()`. Edit pada `Master_Proyek` juga memicu sinkron lewat `onEdit`. Saat filter proyek atau bidang diubah (`Rekap_Mingguan!F3`/`F6` atau `Rekap_Upah!H3`/`N3`), `onEdit` membangun ulang daftar mandor kolom R/S sesuai proyek dan bidang terpilih. Bila proyek yang sedang dipilih sudah nonaktif/dihapus, sinkronisasi mereset filter proyek ke `Semua Proyek`.
 
 ## Deploy
 
