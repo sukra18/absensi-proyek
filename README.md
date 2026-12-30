@@ -104,7 +104,7 @@ Tab utama yang dipakai backend:
   - Header baris 1 wajib berurutan A–K: `ID_Pekerja`, `Nama_Pekerja`, `Keahlian`, `Proyek_Default`, `Nama_Mandor`, `Status`, `Upah_Harian`, `Tarif_Lembur_Per_Jam`, `Tarif_Uang_Makan`, `Bidang`, `Tarif_Transport`. Backend membatalkan penulisan bila urutan berubah.
   - Kolom helper tersembunyi N–S diisi otomatis oleh `sinkronValidasiProyekPekerja()`: `Daftar_Proyek_Valid` (N), `Daftar_Mandor_Valid` (O), `Filter_Proyek_Rekap` (P), `Filter_Mandor_Rekap` (Q), `Mandor_Rekap_Mingguan` (R), `Mandor_Rekap_Upah` (S). Jangan diisi manual.
   - Dropdown `Proyek_Default` (D) dan `Nama_Mandor` (E) memakai kolom N dan O.
-  - Kolom R/S berisi `Semua Mandor` + mandor yang cocok dengan proyek dan bidang terpilih di masing-masing sheet rekap; `onEdit` pada `F3`/`F6` (Rekap_Mingguan) dan `H3`/`N3` (Rekap_Upah) memperbarui daftar R/S dan mereset `F4`/`K3` ke `Semua Mandor` bila nilai lama tidak ada di kombinasi baru.
+  - Kolom R/S berisi daftar nama mandor yang cocok dengan proyek dan bidang terpilih di masing-masing sheet rekap (tanpa opsi `Semua Mandor`); `onEdit` pada `F3`/`F6` (Rekap_Mingguan) dan `H3`/`N3` (Rekap_Upah) memperbarui daftar R/S dan memilih mandor pertama yang valid bila nilai lama tidak ada di kombinasi baru.
 - `Log_Absensi` — satu baris per pekerja per tanggal.
   - Backend hanya menulis kolom A–N. Kolom O–X adalah ARRAYFORMULA/lookup; jangan ditimpa skrip.
 - `Rekap_Mingguan` — rekap mingguan; filter proyek di `F3`, mandor di `F4`, bidang di `F6`, data mulai baris 9, baris total `JUMLAH UPAH / TOTAL MINGGUAN` dirapikan otomatis (`rapikanBarisRekap`).
