@@ -11,7 +11,7 @@ Aplikasi absensi harian pekerja proyek untuk mandor/pelaksana lapangan. Frontend
 - Lembur 0–12 jam, uang makan otomatis untuk lembur ≥7 jam (dengan aturan zona kerja ME/Workshop; pekerja Mandor Sukarmin tidak dapat uang makan, kecuali mandor itu sendiri).
 - Catatan per pekerja, foto kelompok, dan koordinat GPS.
 - Draft autosave: perubahan belum terkirim tetap ada setelah refresh/sinyal putus; hilang setelah kirim sukses atau logout.
-- Tambah mandor/pekerja baru tanpa membuka spreadsheet; daftar mandor proyek ikut kolom Mandor di `Master_Proyek`.
+- Tambah mandor/pekerja baru tanpa membuka spreadsheet; mandor baru ditambahkan ke `Master_Proyek` pada proyek/bidang yang sesuai sehingga ikut daftar mandor proyek.
 - Dropdown dan filter rekap dinamis: `Proyek_Default`, `Nama_Mandor`, filter `Rekap_Mingguan`, dan filter `Rekap_Upah` mengikuti proyek/mandor aktif di `Master_Proyek`. Filter mandor di `Rekap_Mingguan` (`F4`) dan `Rekap_Upah` (`K3`) otomatis menyesuaikan proyek yang dipilih.
 - Riwayat read-only: filter tanggal, proyek, mandor, bidang; tampilan per tanggal atau per pekerja; ringkasan HOK, lembur, dan uang makan.
 - Tampilan responsif untuk HP, termasuk indikator offline dan tombol muat ulang dari server.
@@ -111,7 +111,7 @@ Tab utama yang dipakai backend:
 - `Rekap_Upah` — rekap upah; filter proyek di `H3`, mandor di `K3`, bidang di `N3`, data mulai baris 11.
 - `Master_Zona` dan `Log_Transport_PP` hanya direferensikan formula sheet; skrip tidak membuka/menulis kedua tab itu.
 
-Filter `Rekap_Mingguan` dan `Rekap_Upah` memakai validasi rentang ke kolom helper P/R dan P/S, jadi perubahan di `Master_Proyek` (proyek/mandor aktif baru) cukup disinkronkan lewat `sinkronValidasiProyekPekerja()`. Edit pada `Master_Proyek` juga memicu sinkron lewat `onEdit`. Saat filter proyek diubah (`Rekap_Mingguan!F3` atau `Rekap_Upah!H3`), `onEdit` membangun ulang daftar mandor kolom R/S sesuai proyek terpilih.
+Filter `Rekap_Mingguan` dan `Rekap_Upah` memakai validasi rentang ke kolom helper P/R dan P/S, jadi perubahan di `Master_Proyek` (proyek/mandor aktif baru) cukup disinkronkan lewat `sinkronValidasiProyekPekerja()`. Edit pada `Master_Proyek` juga memicu sinkron lewat `onEdit`. Saat filter proyek diubah (`Rekap_Mingguan!F3` atau `Rekap_Upah!H3`), `onEdit` membangun ulang daftar mandor kolom R/S sesuai proyek terpilih. Bila proyek yang sedang dipilih sudah nonaktif/dihapus, sinkronisasi mereset filter proyek ke `Semua Proyek`.
 
 ## Deploy
 
