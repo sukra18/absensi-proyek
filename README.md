@@ -108,7 +108,8 @@ Tab utama yang dipakai backend:
   - Dropdown `Proyek_Default` (D) dan `Nama_Mandor` (E) memakai kolom N dan O.
   - Kolom R/S berisi daftar nama mandor yang cocok dengan proyek dan bidang terpilih di masing-masing sheet rekap (tanpa opsi `Semua Mandor`); `onEdit` pada `F3`/`F6` (Rekap_Mingguan) dan `H3`/`N3` (Rekap_Upah) memperbarui daftar R/S dan memilih mandor pertama yang valid bila nilai lama tidak ada di kombinasi baru.
 - `Log_Absensi` — satu baris per pekerja per tanggal. Saat muat data, riwayat, atau kirim absensi, server hanya memindai kolom Tanggal lalu mengambil baris yang tanggalnya cocok (`bacaLogRentang`), bukan seluruh log; format tanggal di-cache per nilai unik.
-  - Backend hanya menulis kolom A–N. Kolom O–X adalah ARRAYFORMULA/lookup; jangan ditimpa skrip.
+  - Backend menulis kolom A–O. Kolom O `Pengabsen` berisi `Admin` untuk PIN master atau nama pelaksana `Master_Proyek` untuk PIN proyek; kirim ulang/koreksi mengikuti pengirim terakhir.
+  - Kolom P–Y adalah formula/ARRAYFORMULA lama (sebelumnya O–X); jangan ditimpa skrip. Migrasi sisip kolom O dijalankan sekali dengan `migrasiTambahKolomPengabsen()`.
 - `Rekap_Mingguan` — rekap mingguan; filter proyek di `F3`, mandor di `F4`, bidang di `F6`, data mulai baris 9, baris total `JUMLAH UPAH / TOTAL MINGGUAN` dirapikan otomatis (`rapikanBarisRekap`). Urutan ID di kolom B ditulis oleh `tulisUrutkanRekap()` mengikuti role setelah filter berubah/sinkron; kolom C dan perhitungan tetap formula.
 - `Rekap_Upah` — rekap upah; filter proyek di `H3`, mandor di `K3`, bidang di `N3`, data mulai baris 11. `tulisUrutkanRekap()` menulis ulang kolom A–H (identitas + tarif) sesuai role/filter; kolom I–O tetap formula.
 - `Master_Zona` dan `Log_Transport_PP` hanya direferensikan formula sheet; skrip tidak membuka/menulis kedua tab itu.
@@ -133,8 +134,9 @@ GitHub Pages akan memperbarui halaman dari branch `main`. Setelah deploy, lakuka
 
 1. Tempel ulang `Code.gs` ke editor Apps Script.
 2. **Deploy → Manage deployments → Edit → New version → Deploy**.
-3. Jika mengubah logika dropdown/filter, urutan rekap, atau struktur `Master_Proyek`, jalankan `sinkronValidasiProyekPekerja()` sekali dari editor. Fungsi ini juga menulis ulang urutan baris rekap sesuai filter yang sedang aktif.
-4. Pastikan URL `/exec` tidak berubah. Kalau berubah, update `URL_GAS` di `app-core.js`.
+3. Untuk perubahan skema `Log_Absensi` (kolom `Pengabsen`), jalankan `migrasiTambahKolomPengabsen()` sekali sebelum mengirim absensi.
+4. Jika mengubah logika dropdown/filter, urutan rekap, atau struktur `Master_Proyek`, jalankan `sinkronValidasiProyekPekerja()` sekali dari editor. Fungsi ini juga menulis ulang urutan baris rekap sesuai filter yang sedang aktif.
+5. Pastikan URL `/exec` tidak berubah. Kalau berubah, update `URL_GAS` di `app-core.js`.
 
 ## Catatan Keamanan
 
