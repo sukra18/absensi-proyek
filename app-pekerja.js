@@ -91,12 +91,145 @@ function namaMandorBaku(nama) {
   return /^mandor\b/i.test(s) ? s : `Mandor ${s}`;
 }
 
+// Urutan kartu khusus admin, disimpan per perangkat/grup. Ini hanya mengubah
+// urutan tampilan/urutan kirim di web; belum menulis urutan ke spreadsheet.
+function kunciUrutanPekerja() {
+  const proyek = $('selectProyek')?.value || "";
+  const mandor = $('selectMandor')?.value || "";
+  const bidang = $('selectFilterBidang')?.value || "";
+  return `urutan_pekerja:v1:${proyek}|${mandor}|${bidang}`;
+}
+
+function kunciPekerja(p) {
+  return `${p.id_pekerja || ""}|${p.proyek_default || ""}`;
+}
+
+function ambilUrutanPekerjaTersimpan() {
+  try {
+    const raw = localStorage.getItem(kunciUrutanPekerja());
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr.map(String) : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function simpanUrutanPekerjaTersimpan() {
+  try {
+    localStorage.setItem(kunciUrutanPekerja(), JSON.stringify(pekerjaTampil.map(kunciPekerja)));
+  } catch (_) {}
+}
+
+function terapkanUrutanPekerjaTersimpan(list) {
+  const order = ambilUrutanPekerjaTersimpan();
+  if (!order.length) return list;
+  const rank = new Map(order.map((key, i) => [key, i]));
+  return list.slice().sort((a, b) => {
+    const ia = rank.has(kunciPekerja(a)) ? rank.get(kunciPekerja(a)) : Number.MAX_SAFE_INTEGER;
+    const ib = rank.has(kunciPekerja(b)) ? rank.get(kunciPekerja(b)) : Number.MAX_SAFE_INTEGER;
+    return ia - ib;
+  });
+}
+
+function pindahPekerjaPadaUrutan(idx, delta) {
+  const tujuan = idx + delta;
+  if (!Number.isInteger(idx) || idx < 0 || idx >= pekerjaTampil.length) return;
+  if (tujuan < 0 || tujuan >= pekerjaTampil.length) return;
+  const [item] = pekerjaTampil.splice(idx, 1);
+  pekerjaTampil.splice(tujuan, 0, item);
+  simpanUrutanPekerjaTersimpan();
+  renderDaftarPekerja();
+  setTimeout(() => {
+    document.querySelector(`.drag-handle[data-idx="${tujuan}"]`)?.focus();
+  }, 0);
+}
+
+let geserPekerjaState = null;
+
+function mulaiGeserPekerja(ev, idx) {
+  if (!isAdmin || !ev.isPrimary) return;
+  const handle = ev.currentTarget;
+  const card = handle?.closest?.(".worker-item");
+  if (!card) return;
+  ev.preventDefault();
+  ev.stopPropagation();
+  geserPekerjaState = { idx, card, handle, pointerId: ev.pointerId };
+  card.classList.add("is-dragging");
+  try { handle.setPointerCapture(ev.pointerId); } catch (_) {}
+  window.addEventListener("pointermove", geserPekerjaMove, { passive: false });
+  window.addEventListener("pointerup", akhiriGeserPekerja);
+  window.addEventListener("pointercancel", batalGeserPekerja);
+}
+
+function geserPekerjaMove(ev) {
+  const st = geserPekerjaState;
+  if (!st || ev.pointerId !== st.pointerId) return;
+  ev.preventDefault();
+  const list = $("workerList");
+  if (!list) return;
+  const cards = [...list.querySelectorAll(".worker-item")];
+  let target = null;
+  let before = true;
+  for (const card of cards) {
+    if (card === st.card) continue;
+    const r = card.getBoundingClientRect();
+    if (ev.clientY < r.top + r.height / 2) {
+      target = card;
+      before = true;
+      break;
+    }
+    if (ev.clientY < r.bottom) {
+      target = card;
+      before = false;
+      break;
+    }
+  }
+  if (target && target !== st.card) {
+    list.insertBefore(st.card, before ? target : target.nextElementSibling);
+  }
+}
+
+function akhiriGeserPekerja(ev) {
+  const st = geserPekerjaState;
+  if (!st) return;
+  if (ev && ev.pointerId !== undefined && ev.pointerId !== st.pointerId) return;
+  window.removeEventListener("pointermove", geserPekerjaMove);
+  window.removeEventListener("pointerup", akhiriGeserPekerja);
+  window.removeEventListener("pointercancel", batalGeserPekerja);
+  try { st.handle.releasePointerCapture(st.pointerId); } catch (_) {}
+  st.card.classList.remove("is-dragging");
+
+  const cards = [...document.querySelectorAll("#workerList .worker-item")];
+  const urutanLama = cards
+    .map((card) => Number(card.dataset.idx))
+    .filter((i) => Number.isInteger(i) && i >= 0 && i < pekerjaTampil.length);
+  if (urutanLama.length === pekerjaTampil.length) {
+    pekerjaTampil = urutanLama.map((i) => pekerjaTampil[i]);
+    simpanUrutanPekerjaTersimpan();
+  }
+  geserPekerjaState = null;
+  renderDaftarPekerja();
+}
+
+function batalGeserPekerja() {
+  const st = geserPekerjaState;
+  if (!st) return;
+  window.removeEventListener("pointermove", geserPekerjaMove);
+  window.removeEventListener("pointerup", akhiriGeserPekerja);
+  window.removeEventListener("pointercancel", batalGeserPekerja);
+  st.card.classList.remove("is-dragging");
+  geserPekerjaState = null;
+  renderDaftarPekerja();
+}
+
 function onMandorChange() {
   resetFoto();
   const proyek = $('selectProyek').value, mandor = $('selectMandor').value;
-  pekerjaTampil = semuaPekerja
-    .filter(p => (abaikanProyek() || p.proyek_default === proyek) && p.nama_mandor === mandor && cocokFilterBidang(p))
-    .sort(sortPekerja);
+  pekerjaTampil = terapkanUrutanPekerjaTersimpan(
+    semuaPekerja
+      .filter(p => (abaikanProyek() || p.proyek_default === proyek) && p.nama_mandor === mandor && cocokFilterBidang(p))
+      .sort(sortPekerja)
+  );
   if ($('inputCariPekerja')) $('inputCariPekerja').value = "";
 
   // Warning jika mandor ini sudah diabsen/dikoreksi pihak lain.
@@ -303,12 +436,19 @@ function renderDaftarPekerja() {
     const delay = Math.min(i * 0.03, 0.45);
     return `
     <div class="worker-item ${itemClass}" data-idx="${i}" style="animation-delay: ${delay}s;">
-      <div class="flex-between">
-        <div>
-          <span class="worker-name">${esc(p.nama_pekerja)}</span>
-          <span class="worker-role">${esc(p.keahlian)}</span>
+      <div class="worker-head">
+        ${isAdmin ? `<button type="button" class="drag-handle" data-idx="${i}" aria-label="Geser urutan ${esc(p.nama_pekerja)}" title="Geser urutan"
+          onpointerdown="mulaiGeserPekerja(event, ${i})"
+          onkeydown="if(event.key==='ArrowUp'){event.preventDefault();pindahPekerjaPadaUrutan(${i},-1)}else if(event.key==='ArrowDown'){event.preventDefault();pindahPekerjaPadaUrutan(${i},1)}">
+          <i class="bi bi-grip-vertical" aria-hidden="true"></i>
+        </button>` : ''}
+        <div class="flex-between worker-head-main">
+          <div>
+            <span class="worker-name">${esc(p.nama_pekerja)}</span>
+            <span class="worker-role">${esc(p.keahlian)}</span>
+          </div>
+          <span class="badge-status ${badgeClass}">${badgeText}</span>
         </div>
-        <span class="badge-status ${badgeClass}">${badgeText}</span>
       </div>
       <div class="status-group">
         <button type="button" class="status-btn ${p.status_hadir === 1 ? 'active-full' : ''}" onclick="setStatus(${i}, 1, this)" aria-pressed="${p.status_hadir === 1}">Full (1)</button>

@@ -334,6 +334,63 @@ button:disabled {
   transform: scale(0.995);
 }
 
+.worker-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.worker-head-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+.drag-handle {
+  flex: 0 0 38px;
+  width: 38px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px dashed #9ca3af;
+  border-radius: 10px;
+  background: #f9fafb;
+  color: #374151;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.drag-handle i {
+  font-size: 20px;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.drag-handle:hover {
+  background: #eef2ff;
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.drag-handle:active {
+  cursor: grabbing;
+}
+
+.worker-item.is-dragging {
+  opacity: 0.92;
+  border-color: var(--primary);
+  box-shadow: 0 16px 32px rgba(15, 23, 42, 0.18);
+}
+
+.worker-item.is-dragging:active {
+  transform: none;
+}
+
 .worker-item.is-done {
   border-color: #86efac;
   background: #f0fdf4;

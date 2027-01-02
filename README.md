@@ -14,6 +14,8 @@ Aplikasi absensi harian pekerja proyek untuk mandor/pelaksana lapangan. Frontend
 - Tambah mandor/pekerja baru tanpa membuka spreadsheet; mandor baru ditambahkan ke `Master_Proyek` pada proyek/bidang yang sesuai sehingga ikut daftar mandor proyek.
 - Dropdown dan filter rekap dinamis: `Proyek_Default`, `Nama_Mandor`, filter `Rekap_Mingguan`, dan filter `Rekap_Upah` mengikuti proyek/mandor aktif di `Master_Proyek`. Filter mandor di `Rekap_Mingguan` (`F4`) dan `Rekap_Upah` (`K3`) otomatis menyesuaikan proyek dan bidang yang dipilih.
 - Riwayat read-only: filter tanggal, proyek, mandor, bidang; tampilan per tanggal atau per pekerja; ringkasan HOK, lembur, dan uang makan.
+- Admin bisa menggeser kartu pekerja (drag handle atau tombol panah pada handle) untuk mengatur urutan tampilan/urutan kirim per perangkat; urutan tersimpan di `localStorage` grup proyek/mandor/bidang.
+- Urutan baris `Rekap_Mingguan` dan `Rekap_Upah` mengikuti role: Mandor, Kepala Tukang, Tukang, lalu Kenek/Kuli.
 - Tampilan responsif untuk HP, termasuk indikator offline, tombol kirim mengambang yang mengikuti scroll, dan tombol muat ulang dari server.
 
 ## Arsitektur
@@ -107,8 +109,8 @@ Tab utama yang dipakai backend:
   - Kolom R/S berisi daftar nama mandor yang cocok dengan proyek dan bidang terpilih di masing-masing sheet rekap (tanpa opsi `Semua Mandor`); `onEdit` pada `F3`/`F6` (Rekap_Mingguan) dan `H3`/`N3` (Rekap_Upah) memperbarui daftar R/S dan memilih mandor pertama yang valid bila nilai lama tidak ada di kombinasi baru.
 - `Log_Absensi` — satu baris per pekerja per tanggal. Saat muat data, riwayat, atau kirim absensi, server hanya memindai kolom Tanggal lalu mengambil baris yang tanggalnya cocok (`bacaLogRentang`), bukan seluruh log; format tanggal di-cache per nilai unik.
   - Backend hanya menulis kolom A–N. Kolom O–X adalah ARRAYFORMULA/lookup; jangan ditimpa skrip.
-- `Rekap_Mingguan` — rekap mingguan; filter proyek di `F3`, mandor di `F4`, bidang di `F6`, data mulai baris 9, baris total `JUMLAH UPAH / TOTAL MINGGUAN` dirapikan otomatis (`rapikanBarisRekap`).
-- `Rekap_Upah` — rekap upah; filter proyek di `H3`, mandor di `K3`, bidang di `N3`, data mulai baris 11.
+- `Rekap_Mingguan` — rekap mingguan; filter proyek di `F3`, mandor di `F4`, bidang di `F6`, data mulai baris 9, baris total `JUMLAH UPAH / TOTAL MINGGUAN` dirapikan otomatis (`rapikanBarisRekap`). Urutan ID di kolom B ditulis oleh `tulisUrutkanRekap()` mengikuti role setelah filter berubah/sinkron; kolom C dan perhitungan tetap formula.
+- `Rekap_Upah` — rekap upah; filter proyek di `H3`, mandor di `K3`, bidang di `N3`, data mulai baris 11. `tulisUrutkanRekap()` menulis ulang kolom A–H (identitas + tarif) sesuai role/filter; kolom I–O tetap formula.
 - `Master_Zona` dan `Log_Transport_PP` hanya direferensikan formula sheet; skrip tidak membuka/menulis kedua tab itu.
 
 Filter `Rekap_Mingguan` dan `Rekap_Upah` memakai validasi rentang ke kolom helper P/R dan P/S, jadi perubahan di `Master_Proyek` (proyek/mandor aktif baru) cukup disinkronkan lewat `sinkronValidasiProyekPekerja()`. Edit pada `Master_Proyek` juga memicu sinkron lewat `onEdit`. Saat filter proyek atau bidang diubah (`Rekap_Mingguan!F3`/`F6` atau `Rekap_Upah!H3`/`N3`), `onEdit` membangun ulang daftar mandor kolom R/S sesuai proyek dan bidang terpilih. Bila proyek yang sedang dipilih sudah nonaktif/dihapus, sinkronisasi mereset filter proyek ke `Semua Proyek`.
@@ -131,7 +133,7 @@ GitHub Pages akan memperbarui halaman dari branch `main`. Setelah deploy, lakuka
 
 1. Tempel ulang `Code.gs` ke editor Apps Script.
 2. **Deploy → Manage deployments → Edit → New version → Deploy**.
-3. Jika mengubah logika dropdown/filter atau struktur `Master_Proyek`, jalankan `sinkronValidasiProyekPekerja()` sekali dari editor.
+3. Jika mengubah logika dropdown/filter, urutan rekap, atau struktur `Master_Proyek`, jalankan `sinkronValidasiProyekPekerja()` sekali dari editor. Fungsi ini juga menulis ulang urutan baris rekap sesuai filter yang sedang aktif.
 4. Pastikan URL `/exec` tidak berubah. Kalau berubah, update `URL_GAS` di `app-core.js`.
 
 ## Catatan Keamanan
