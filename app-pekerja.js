@@ -150,11 +150,36 @@ function mulaiGeserPekerja(ev, idx) {
   if (!isAdmin || !ev.isPrimary) return;
   const handle = ev.currentTarget;
   const card = handle?.closest?.(".worker-item");
-  if (!card) return;
+  const list = $("workerList");
+  if (!card || !list) return;
   ev.preventDefault();
   ev.stopPropagation();
-  geserPekerjaState = { idx, card, handle, pointerId: ev.pointerId };
-  card.classList.add("is-dragging");
+
+  const rect = card.getBoundingClientRect();
+  const ghost = card.cloneNode(true);
+  ghost.classList.add("drag-ghost");
+  ghost.style.width = `${rect.width}px`;
+  ghost.style.transform = `translate3d(${rect.left}px, ${rect.top}px, 0)`;
+  card.querySelectorAll("input, textarea, select").forEach((el, i) => {
+    const ghostEl = ghost.querySelectorAll("input, textarea, select")[i];
+    if (!ghostEl) return;
+    ghostEl.value = el.value;
+    if (el.checked) ghostEl.checked = true;
+  });
+  document.body.appendChild(ghost);
+
+  card.classList.add("drag-source");
+  document.body.classList.add("sedang-drag-pekerja");
+  geserPekerjaState = {
+    idx,
+    card,
+    list,
+    ghost,
+    handle,
+    pointerId: ev.pointerId,
+    offsetX: ev.clientX - rect.left,
+    offsetY: ev.clientY - rect.top,
+  };
   try { handle.setPointerCapture(ev.pointerId); } catch (_) {}
   window.addEventListener("pointermove", geserPekerjaMove, { passive: false });
   window.addEventListener("pointerup", akhiriGeserPekerja);
@@ -165,27 +190,45 @@ function geserPekerjaMove(ev) {
   const st = geserPekerjaState;
   if (!st || ev.pointerId !== st.pointerId) return;
   ev.preventDefault();
-  const list = $("workerList");
-  if (!list) return;
-  const cards = [...list.querySelectorAll(".worker-item")];
+
+  const x = ev.clientX - st.offsetX;
+  const y = ev.clientY - st.offsetY;
+  st.ghost.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+
+  // Auto-scroll saat kartu digeser dekat tepi atas/bawah layar.
+  const tepi = 84;
+  if (ev.clientY > window.innerHeight - tepi) {
+    window.scrollBy(0, 16);
+  } else if (ev.clientY < tepi) {
+    window.scrollBy(0, -16);
+  }
+
+  const cards = [...st.list.querySelectorAll(".worker-item")];
   let target = null;
   let before = true;
   for (const card of cards) {
     if (card === st.card) continue;
     const r = card.getBoundingClientRect();
+    if (r.height === 0) continue;
     if (ev.clientY < r.top + r.height / 2) {
       target = card;
       before = true;
       break;
     }
-    if (ev.clientY < r.bottom) {
+    if (ev.clientY <= r.bottom) {
       target = card;
       before = false;
       break;
     }
   }
-  if (target && target !== st.card) {
-    list.insertBefore(st.card, before ? target : target.nextElementSibling);
+
+  if (target) {
+    const ref = before ? target : target.nextElementSibling;
+    if (ref !== st.card && st.card.nextElementSibling !== ref && st.card !== ref) {
+      st.list.insertBefore(st.card, ref);
+    }
+  } else if (ev.clientY > window.innerHeight - tepi) {
+    st.list.appendChild(st.card);
   }
 }
 
@@ -197,18 +240,34 @@ function akhiriGeserPekerja(ev) {
   window.removeEventListener("pointerup", akhiriGeserPekerja);
   window.removeEventListener("pointercancel", batalGeserPekerja);
   try { st.handle.releasePointerCapture(st.pointerId); } catch (_) {}
-  st.card.classList.remove("is-dragging");
 
-  const cards = [...document.querySelectorAll("#workerList .worker-item")];
+  const cards = [...st.list.querySelectorAll(".worker-item")];
   const urutanLama = cards
     .map((card) => Number(card.dataset.idx))
     .filter((i) => Number.isInteger(i) && i >= 0 && i < pekerjaTampil.length);
+  let idxBaru = -1;
   if (urutanLama.length === pekerjaTampil.length) {
+    idxBaru = urutanLama.indexOf(st.idx);
     pekerjaTampil = urutanLama.map((i) => pekerjaTampil[i]);
     simpanUrutanPekerjaTersimpan();
   }
+
+  st.ghost.remove();
+  st.card.classList.remove("drag-source");
+  document.body.classList.remove("sedang-drag-pekerja");
   geserPekerjaState = null;
   renderDaftarPekerja();
+
+  if (idxBaru >= 0) {
+    requestAnimationFrame(() => {
+      const cardBaru = document.querySelector(`#workerList .worker-item[data-idx="${idxBaru}"]`);
+      cardBaru?.animate([
+        { transform: "scale(1.02)", boxShadow: "0 16px 32px rgba(29, 78, 216, 0.22)" },
+        { transform: "scale(0.99)", boxShadow: "0 8px 18px rgba(29, 78, 216, 0.12)" },
+        { transform: "scale(1)", boxShadow: "0 0 0 rgba(29, 78, 216, 0)" },
+      ], { duration: 380, easing: "cubic-bezier(0.34, 1.56, 0.64, 1)" });
+    });
+  }
 }
 
 function batalGeserPekerja() {
@@ -217,7 +276,9 @@ function batalGeserPekerja() {
   window.removeEventListener("pointermove", geserPekerjaMove);
   window.removeEventListener("pointerup", akhiriGeserPekerja);
   window.removeEventListener("pointercancel", batalGeserPekerja);
-  st.card.classList.remove("is-dragging");
+  st.ghost?.remove();
+  st.card.classList.remove("drag-source");
+  document.body.classList.remove("sedang-drag-pekerja");
   geserPekerjaState = null;
   renderDaftarPekerja();
 }
