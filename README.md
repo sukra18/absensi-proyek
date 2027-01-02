@@ -14,7 +14,7 @@ Aplikasi absensi harian pekerja proyek untuk mandor/pelaksana lapangan. Frontend
 - Tambah mandor/pekerja baru tanpa membuka spreadsheet; mandor baru ditambahkan ke `Master_Proyek` pada proyek/bidang yang sesuai sehingga ikut daftar mandor proyek.
 - Dropdown dan filter rekap dinamis: `Proyek_Default`, `Nama_Mandor`, filter `Rekap_Mingguan`, dan filter `Rekap_Upah` mengikuti proyek/mandor aktif di `Master_Proyek`. Filter mandor di `Rekap_Mingguan` (`F4`) dan `Rekap_Upah` (`K3`) otomatis menyesuaikan proyek dan bidang yang dipilih.
 - Riwayat read-only: filter tanggal, proyek, mandor, bidang; tampilan per tanggal atau per pekerja; ringkasan HOK, lembur, dan uang makan.
-- Tampilan responsif untuk HP, termasuk indikator offline dan tombol muat ulang dari server.
+- Tampilan responsif untuk HP, termasuk indikator offline, tombol kirim mengambang yang mengikuti scroll, dan tombol muat ulang dari server.
 
 ## Arsitektur
 
