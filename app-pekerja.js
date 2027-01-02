@@ -366,10 +366,10 @@ function labelTombolMakan(p) {
     : '+ Centang Uang Makan (Lembur 7 Jam)';
 }
 
-// Batas aman input lembur: angka valid 0..12, selain itu dianggap 0.
+// Batas aman input lembur: angka valid 0..17, selain itu dianggap 0.
 function angkaJam(v) {
   const n = Number(v);
-  return Number.isFinite(n) ? Math.min(12, Math.max(0, n)) : 0;
+  return Number.isFinite(n) ? Math.min(17, Math.max(0, n)) : 0;
 }
 
 // Uang makan hanya untuk lembur >=7 jam; yang sudah terlanjur aktif tetap
@@ -547,7 +547,7 @@ function renderDaftarPekerja() {
             </div>
           </div>
           <div class="extra-inputs">
-            <input type="number" class="input-lembur" min="0" max="12" step="0.5" placeholder="Jam" value="${p.jam_lembur || ''}" oninput="onInputLembur(${i}, this.value)" aria-label="Jam lembur">
+            <input type="number" class="input-lembur" min="0" max="17" step="0.5" placeholder="Jam" value="${p.jam_lembur || ''}" oninput="onInputLembur(${i}, this.value)" aria-label="Jam lembur">
             <input type="text" placeholder="Catatan singkat (opsional)" value="${esc(p.catatan)}" oninput="onInputCatatan(${i}, this.value)" aria-label="Catatan singkat">
           </div>
         </div>
